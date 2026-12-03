@@ -80,6 +80,26 @@ export default function Manuales({ selectedMoto = null }) {
     }
   }, [motos.length, showForm]);
 
+  // Empty state when no motorcycles
+  if (motos.length === 0) {
+    return (
+      <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
+        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem' }} />
+        <h3 style={{ margin: '0 0 0.5rem', color: 'var(--color-text-primary)' }}>No hay motos en el garaje</h3>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--color-text-secondary)' }}>
+          Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle manuales y guías de taller
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate('/settings')}
+        >
+          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir a Configuración
+        </button>
+      </div>
+    )
+  }
+
   const motoManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
   const ownerManual = motoManuals.find((m) => m.manualType === 'owner');
   const workshopManual = motoManuals.find((m) => m.manualType === 'workshop');
@@ -174,30 +194,13 @@ export default function Manuales({ selectedMoto = null }) {
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
             Manual oficial, manual de taller y fichas paso a paso para mantenimiento en casa
           </p>
-              </div>
-      {!showForm && motos.length > 0 && (
-        <button type="button" className="btn btn-primary" onClick={() => handleOpenNew('diy')}>
-          <PlusIcon width={16} height={16} /> Añadir Manual / Guía
-        </button>
-      )}
-      {motos.length === 0 && !showForm && (
-        <div className="card" style={{ padding: '1rem', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <span style={{ color: 'var(--color-text-primary)', flex: '1', minWidth: '200px' }}>
-              Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle manuales y guías de taller
-            </span>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => navigate('/settings')}
-              style={{ whiteSpace: 'nowrap' }}
-            >
-              <SettingsIcon width={14} height={14} /> Ir a Configuración
-            </button>
-          </div>
         </div>
-      )}
-    </div>
+        {!showForm && (
+          <button type="button" className="btn btn-primary" onClick={() => handleOpenNew('diy')}>
+            <PlusIcon width={16} height={16} /> Añadir Manual / Guía
+          </button>
+        )}
+      </div>
 
       {/* Formulario colapsable */}
       {showForm && (
