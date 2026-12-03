@@ -53,8 +53,8 @@ export const Home = () => {
   }
 
   const currentMoto = selectedMoto ? getMotoModel(selectedMoto) : null
-  const motoName = currentMoto?.name || 'CFMOTO 800MT-X'
-  const motoBrand = currentMoto?.brand || 'CFMOTO'
+  const motoName = currentMoto?.name || 'Mi Moto'
+  const motoBrand = currentMoto?.brand || ''
 
   return (
     <div className="home-container">

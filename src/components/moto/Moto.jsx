@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ImageUpload } from '../upload/ImageUpload'
 import { useGPX } from '../../context/GPXContext'
+import { useDatabase } from '../../hooks/useDatabase'
 import { Modal, SectionHeader, BlobImage } from '../shared'
+import { SettingsIcon } from '../shared/Icons'
 import { formatFileSize, formatDateTime, getFileIcon } from '../../utils/formatters'
 import { getMotoModel, getMotoModelsArray } from '../../constants/motoModels'
 import { Mantenimiento } from './Mantenimiento'
@@ -13,13 +15,30 @@ import Manuales from './manuales/Manuales'
 import { TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, ShieldIcon, BookIcon } from '../shared/Icons'
 
 export const Moto = () => {
-  const { selectedMoto } = useGPX()
-  const moto = getMotoModel(selectedMoto)
-  const motosArray = getMotoModelsArray()
-
+  const { selectedMoto, dbReady } = useGPX()
+  const { getMotorcycles } = useDatabase()
+  const navigate = useNavigate()
+  const [motos, setMotos] = useState([])
   const [showInvoiceModal, setShowInvoiceModal] = useState(false)
   const [selectedMotoId, setSelectedMotoId] = useState(selectedMoto)
   const [view, setView] = useState('dashboard')
+
+  // Cargar motos del garaje
+  useEffect(() => {
+    if (dbReady) {
+      getMotorcycles().then(setMotos)
+    }
+  }, [dbReady, getMotorcycles])
+
+  // Limpiar selectedMoto obsoleto si no hay motos
+  useEffect(() => {
+    if (motos.length === 0 && selectedMoto) {
+      localStorage.removeItem('selectedMoto')
+    }
+  }, [motos.length, selectedMoto])
+
+  const moto = getMotoModel(selectedMoto)
+  const motosArray = getMotoModelsArray()
 
   const tabs = [
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },
@@ -34,10 +53,37 @@ export const Moto = () => {
       {/* Cabecera superior moderna */}
       <header className="moto-header">
         <div className="moto-header-left">
-          <h1 className="moto-title">{moto.name}</h1>
-          <span className="moto-subtitle">Panel de Control Moto</span>
+          {moto ? (
+            <>
+              <h1 className="moto-title">{moto.name}</h1>
+              <span className="moto-subtitle">Panel de Control Moto</span>
+            </>
+          ) : (
+            <>
+              <h1 className="moto-title">Sin moto seleccionada</h1>
+              <span className="moto-subtitle">Mi Garaje</span>
+            </>
+          )}
         </div>
       </header>
+
+      {/* Aviso cuando no hay motos registradas */}
+      {!moto && motos.length === 0 && (
+        <div className="moto-empty-state" role="alert">
+          <div className="empty-state-content">
+            <SettingsIcon size={48} className="empty-state-icon" />
+            <h2>No hay motos en el garaje</h2>
+            <p>Registra tu primera moto en <strong>Configuración → Listados</strong> para acceder a todas las funcionalidades.</p>
+            <button 
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate('/settings')}
+            >
+              <SettingsIcon size={18} /> Ir a Configuración
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Barra de pestañas segmentada moderna */}
       <nav className="moto-segmented-tabs" role="tablist" aria-label="Secciones de la moto">
@@ -98,7 +144,7 @@ export const Moto = () => {
       <Modal
         isOpen={showInvoiceModal}
         onClose={() => setShowInvoiceModal(false)}
-        title={`Subir Facturas - ${moto.name}`}
+        title={moto ? `Subir Facturas - ${moto.name}` : 'Subir Facturas'}
         size="lg"
       >
         <ImageUpload 

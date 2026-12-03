@@ -21,7 +21,7 @@ const initialState = {
   fsReady: false,
   fsSupported: false,
   fsHasFolder: false,
-  selectedMoto: 'cfmoto-800mt-x',
+  selectedMoto: null,
 }
 
 function gpxReducer(state, action) {

@@ -22,12 +22,12 @@ export const MOTO_MODELS = {
 }
 
 /**
- * Get moto model by ID with fallback to default
+ * Get moto model by ID (no fallback - returns null if not found)
  * @param {string} motoId - Motorcycle ID
- * @returns {Object} Moto model object
+ * @returns {Object|null} Moto model object or null if not found
  */
 export const getMotoModel = (motoId) => {
-  return MOTO_MODELS[motoId] || MOTO_MODELS['cfmoto-800mt-x']
+  return MOTO_MODELS[motoId] || null
 }
 
 /**
