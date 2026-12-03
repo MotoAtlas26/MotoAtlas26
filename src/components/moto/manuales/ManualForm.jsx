@@ -47,6 +47,9 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Validar que el motoId seleccionado existe en la lista de motos
+  const isValidMotoId = motos.some((m) => String(m.id) === String(motoId));
+
   useEffect(() => {
     if (initialData) {
       setMotoId(initialData.motoId || (motos[0]?.id ?? ''));
@@ -122,6 +125,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!motoId) return setError('Selecciona una moto.');
+    if (!isValidMotoId) return setError('La moto seleccionada no existe en el garaje. Selecciona una moto válida.');
     if (!title.trim()) return setError('Introduce un título para el manual o guía.');
 
     setError('');
@@ -161,15 +165,27 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
             value={motoId}
             onChange={(e) => setMotoId(e.target.value)}
             required
+            disabled={motos.length === 0}
             style={inputStyle}
           >
-            <option value="">Selecciona una moto...</option>
-            {motos.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}
-              </option>
-            ))}
+            {motos.length === 0 ? (
+              <option value="">No hay motos registradas — ve a Configuración → Listados</option>
+            ) : (
+              <>
+                <option value="">Selecciona una moto...</option>
+                {motos.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}
+                  </option>
+                ))}
+              </>
+            )}
           </select>
+          {motos.length === 0 && (
+            <p style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: 'var(--color-warning, #fbbf24)' }}>
+              Registra una moto en Configuración → Listados para poder crear manuales.
+            </p>
+          )}
         </div>
 
         <div className="form-group">

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useDatabase } from '../../../hooks/useDatabase';
-import { PlusIcon, BookIcon, WrenchIcon, TrashIcon, EditIcon, EyeIcon } from '../../shared/Icons';
+import { PlusIcon, BookIcon, WrenchIcon, TrashIcon, EditIcon, EyeIcon, SettingsIcon } from '../../shared/Icons';
 import ManualForm from './ManualForm';
 import ManualViewerModal from './ManualViewerModal';
+import { useNavigate } from 'react-router-dom';
 
 // Estilo compartido para inputs y selects (modo oscuro compatible)
 const inputStyle = {
@@ -42,6 +43,7 @@ export default function Manuales({ selectedMoto = null }) {
     saveMaintenance,
     getMotorcycles,
   } = useDatabase();
+  const navigate = useNavigate();
 
   const [motos, setMotos] = useState([]);
   const [manuals, setManuals] = useState([]);
@@ -69,6 +71,14 @@ export default function Manuales({ selectedMoto = null }) {
     window.addEventListener('motoatlas:drive-synced', loadData);
     return () => window.removeEventListener('motoatlas:drive-synced', loadData);
   }, [loadData]);
+
+  // Cerrar formulario si no hay motos y se estaba editando/creando
+  useEffect(() => {
+    if (motos.length === 0 && showForm) {
+      setShowForm(false);
+      setEditingManual(null);
+    }
+  }, [motos.length, showForm]);
 
   const motoManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
   const ownerManual = motoManuals.find((m) => m.manualType === 'owner');
@@ -164,13 +174,30 @@ export default function Manuales({ selectedMoto = null }) {
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
             Manual oficial, manual de taller y fichas paso a paso para mantenimiento en casa
           </p>
+              </div>
+      {!showForm && motos.length > 0 && (
+        <button type="button" className="btn btn-primary" onClick={() => handleOpenNew('diy')}>
+          <PlusIcon width={16} height={16} /> Añadir Manual / Guía
+        </button>
+      )}
+      {motos.length === 0 && !showForm && (
+        <div className="card" style={{ padding: '1rem', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span style={{ color: 'var(--color-text-primary)', flex: '1', minWidth: '200px' }}>
+              Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle manuales y guías de taller
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => navigate('/settings')}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              <SettingsIcon width={14} height={14} /> Ir a Configuración
+            </button>
+          </div>
         </div>
-        {!showForm && (
-          <button type="button" className="btn btn-primary" onClick={() => handleOpenNew('diy')}>
-            <PlusIcon width={16} height={16} /> Añadir Manual / Guía
-          </button>
-        )}
-      </div>
+      )}
+    </div>
 
       {/* Formulario colapsable */}
       {showForm && (
@@ -225,7 +252,7 @@ export default function Manuales({ selectedMoto = null }) {
                 <EditIcon width={14} height={14} />
               </button>
             </div>
-          ) : (
+          ) : motos.length > 0 && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('owner')}>
               Subir PDF
             </button>
@@ -252,7 +279,7 @@ export default function Manuales({ selectedMoto = null }) {
                 <EditIcon width={14} height={14} />
               </button>
             </div>
-          ) : (
+          ) : motos.length > 0 && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('workshop')}>
               Subir PDF
             </button>

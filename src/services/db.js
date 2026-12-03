@@ -837,8 +837,18 @@ export class MotoAtlas26DB extends Dexie {
     )
   }
 
-  // Manual CRUD methods
+// Manual CRUD methods
   async saveManual(manualData) {
+    // Validar que motoId corresponde a una moto existente en el garaje
+    if (manualData.motoId !== undefined && manualData.motoId !== null && manualData.motoId !== '') {
+      const moto = await this.motorcycles.get(Number(manualData.motoId) || manualData.motoId);
+      if (!moto) {
+        throw new Error('La moto seleccionada no existe en el garaje. No se puede guardar el manual sin una moto válida.');
+      }
+    } else {
+      throw new Error('Debe seleccionar una moto para asociar el manual.');
+    }
+
     if (manualData.id) {
       return await this.manuals.update(manualData.id, manualData)
     } else {
