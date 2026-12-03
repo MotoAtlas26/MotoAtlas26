@@ -5,21 +5,23 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useGPX } from '../../../context/GPXContext'
 import { useDatabase } from '../../../hooks/useDatabase'
-import { getMotoModel } from '../../../constants/motoModels'
-import { SectionHeader } from '../../../components/shared'
+import { useNavigate } from 'react-router-dom'
+import { SettingsIcon } from '../../shared/Icons'
+import { SectionHeader } from '../../shared'
 import { MantenimientoForm } from './MantenimientoForm'
 import { MantenimientoList } from './MantenimientoList'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
 
 export const Mantenimiento = () => {
   const { selectedMoto } = useGPX()
-  const moto = getMotoModel(selectedMoto)
+  const navigate = useNavigate()
   const { 
     saveMaintenanceRecord, 
     getMaintenancesByMoto, 
     getAllMaintenances, 
     getAllTires, 
-    deleteMaintenanceRecord 
+    deleteMaintenanceRecord,
+    getAllMotorcycles
   } = useDatabase()
   
   const [motos, setMotos] = useState([])
@@ -30,34 +32,22 @@ export const Mantenimiento = () => {
   const [tires, setTires] = useState([])
   const [filters, setFilters] = useState({ category: 'all', moto: 'all', workshop: 'all' })
 
-  // Cargar motos disponibles
-  useEffect(() => {
-    if (selectedMoto) {
-      setMotos([{ id: selectedMoto, name: selectedMoto }])
-    }
-  }, [selectedMoto])
+  // Cargar motos del garaje
+  const loadMotos = useCallback(async () => {
+    const motosData = await getAllMotorcycles()
+    setMotos(motosData || [])
+  }, [getAllMotorcycles])
 
   // Cargar historial
   const loadMaintenances = useCallback(async () => {
-    const all = await getAllMaintenances()
-    let filtered = all
-
-    // Filtrar por moto
-    if (filters.moto !== 'all' && filters.moto) {
-      filtered = filtered.filter(m => m.motoId === filters.moto)
+    if (!selectedMoto) return
+    try {
+      const data = await getMaintenancesByMoto(selectedMoto)
+      setMaintenances(data)
+    } catch (error) {
+      console.error('Error cargando mantenimientos:', error)
     }
-
-    // Filtrar por categoría
-    if (filters.category !== 'all' && filters.category) {
-      filtered = filtered.filter(m => m.category === filters.category)
-    }
-
-    setMaintenances(filtered)
-  }, [filters.moto, filters.category, getAllMaintenances])
-
-  useEffect(() => {
-    loadMaintenances()
-  }, [loadMaintenances])
+  }, [selectedMoto, getMaintenancesByMoto])
 
   // Cargar catálogo de neumáticos
   useEffect(() => {
@@ -67,6 +57,21 @@ export const Mantenimiento = () => {
     }
     loadTires()
   }, [getAllTires])
+
+  useEffect(() => {
+    loadMotos()
+    if (selectedMoto) {
+      loadMaintenances()
+    }
+  }, [selectedMoto, loadMotos, loadMaintenances])
+
+  // Cerrar formulario si no hay motos y se estaba editando/creando
+  useEffect(() => {
+    if (motos.length === 0 && showForm) {
+      setShowForm(false)
+      setEditingId(null)
+    }
+  }, [motos.length, showForm])
 
   // Guardar mantenimiento
   const handleSave = useCallback(async (formData) => {
@@ -84,17 +89,22 @@ export const Mantenimiento = () => {
       createdAt: new Date()
     }
 
-    if (editingId) {
-      await saveMaintenanceRecord(editingId, maintenanceData)
-    } else {
-      await saveMaintenanceRecord(maintenanceData)
-    }
+    try {
+      if (editingId) {
+        await saveMaintenanceRecord(editingId, maintenanceData)
+      } else {
+        await saveMaintenanceRecord(maintenanceData)
+      }
 
-    // Reset form
-    setShowForm(false)
-    setEditingId(null)
-    setCopiedSetup(null)
-    loadMaintenances()
+      // Reset form
+      setShowForm(false)
+      setEditingId(null)
+      setCopiedSetup(null)
+      loadMaintenances()
+    } catch (error) {
+      console.error('Error guardando mantenimiento:', error)
+      alert('Error al guardar el mantenimiento: ' + error.message)
+    }
   }, [editingId, saveMaintenanceRecord, loadMaintenances])
 
   // Copiar ajustes de un mantenimiento anterior
@@ -140,13 +150,33 @@ export const Mantenimiento = () => {
     suspensionSetup: initialData.suspensionSetup || {}
   } : null
 
+  // Empty state when no motorcycles
+  if (motos.length === 0) {
+    return (
+      <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
+        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem' }} />
+        <h3 style={{ margin: '0 0 0.5rem', color: 'var(--color-text-primary)' }}>No hay motos en el garaje</h3>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--color-text-secondary)' }}>
+          Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle mantenimientos
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate('/settings')}
+        >
+          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir a Configuración
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div>
       <SectionHeader
         title="Bitácora Técnica de Mantenimiento"
-        subtitle={`Moto: ${moto.name || 'Selecciona una moto'}`}
+        subtitle="Registro de intervenciones y consumibles"
         actions={
-          !showForm && (
+          motos.length > 0 && !showForm && (
             <button
               type="button"
               className="btn btn-primary"

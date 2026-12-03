@@ -3,11 +3,11 @@ import { useDatabase } from '../../../hooks/useDatabase'
 import { useGPX } from '../../../context/GPXContext'
 import { Modal, SectionHeader } from '../../shared'
 import { formatDate, formatFileSize } from '../../../utils/formatters'
-import { getMotoModel, getMotoModelsArray } from '../../../constants/motoModels'
-import { TrashIcon, EditIcon, EyeIcon, DownloadIcon, CalendarIcon, PhoneIcon, ShieldIcon, FileIcon, UploadIcon } from '../../shared/Icons'
+import { SettingsIcon, TrashIcon, EditIcon, EyeIcon, DownloadIcon, CalendarIcon, PhoneIcon, ShieldIcon, FileIcon, UploadIcon } from '../../shared/Icons'
 import { DocumentacionForm } from './DocumentacionForm'
 import { DocumentacionViewer } from './DocumentacionViewer'
 import { DocumentacionList } from './DocumentacionList'
+import { useNavigate } from 'react-router-dom'
 
 const getDaysUntil = (dateStr) => {
   if (!dateStr) return null
@@ -66,18 +66,20 @@ const ExpirationBadge = ({ label, days }) => {
 
 export const Documentacion = () => {
   const { selectedMoto } = useGPX()
-  const motosArray = getMotoModelsArray()
+  const navigate = useNavigate()
   const {
     saveMotoDocument,
     getMotoDocumentsByMoto,
     getAllMotoDocuments,
     updateMotoDocument,
     deleteMotoDocument,
-    getAllDocumentTypes
+    getAllDocumentTypes,
+    getMotorcycles
   } = useDatabase()
   const [documents, setDocuments] = useState([])
   const [documentTypes, setDocumentTypes] = useState([])
   const [loadingDocTypes, setLoadingDocTypes] = useState(true)
+  const [motos, setMotos] = useState([])
   const [filterMotoId, setFilterMotoId] = useState(selectedMoto || '')
   const [filterType, setFilterType] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -96,6 +98,13 @@ export const Documentacion = () => {
   })
   const [saving, setSaving] = useState(false)
 
+  // Load motos from garage
+  const loadMotos = useCallback(async () => {
+    const motosData = await getMotorcycles()
+    setMotos(motosData || [])
+    return motosData
+  }, [getMotorcycles])
+
   // Load documents
   const loadDocuments = useCallback(async () => {
     let docs = []
@@ -110,7 +119,10 @@ export const Documentacion = () => {
     setDocuments(docs)
   }, [filterMotoId, filterType, getMotoDocumentsByMoto, getAllMotoDocuments])
 
-  useEffect(() => { loadDocuments() }, [loadDocuments])
+  useEffect(() => {
+    loadMotos()
+    loadDocuments()
+  }, [loadMotos, loadDocuments])
 
   // Load document types from database
   useEffect(() => {
@@ -134,6 +146,14 @@ export const Documentacion = () => {
   const insuranceDoc = documents.find(d => d.docType === 'insurance' && d.assistancePhone)
   const itvDoc = documents.find(d => d.docType === 'itv' && d.expirationDate)
   const insuranceExpirationDoc = documents.find(d => d.docType === 'insurance' && d.expirationDate)
+
+  // Cerrar formulario si no hay motos y se estaba editando/creando
+  useEffect(() => {
+    if (motos.length === 0 && showForm) {
+      setShowForm(false)
+      setEditingDoc(null)
+    }
+  }, [motos.length, showForm])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -177,7 +197,7 @@ export const Documentacion = () => {
       loadDocuments()
     } catch (err) {
       console.error('Error guardando documento:', err)
-      alert('Error al guardar el documento')
+      alert('Error al guardar el documento: ' + err.message)
     } finally {
       setSaving(false)
     }
@@ -186,7 +206,7 @@ export const Documentacion = () => {
   const resetForm = () => {
     const defaultDocType = documentTypes.length > 0 ? documentTypes[0].code : 'itv'
     setFormData({
-      motoId: selectedMoto || '',
+      motoId: selectedMoto || (motos.length > 0 ? motos[0].id : ''),
       docType: defaultDocType,
       title: '',
       expirationDate: '',
@@ -233,15 +253,37 @@ export const Documentacion = () => {
     a.click()
   }
 
+  // Empty state when no motorcycles
+  if (motos.length === 0) {
+    return (
+      <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
+        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem' }} />
+        <h3 style={{ margin: '0 0 0.5rem', color: 'var(--color-text-primary)' }}>No hay motos en el garaje</h3>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--color-text-secondary)' }}>
+          Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle documentos (ITV, Seguro, Permiso, etc.)
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => navigate('/settings')}
+        >
+          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir a Configuración
+        </button>
+      </div>
+    )
+  }
+
   return (
     <>
       <SectionHeader
         title="Guantera Digital"
         subtitle="Documentación de tus motos: ITV, Seguro, Permiso, Manuales y más"
         actions={
-          <button className="btn btn-primary" onClick={() => { resetForm(); setShowForm(true); }}>
-            <UploadIcon size={18} style={{ marginRight: 'var(--space-1)' }} /> Añadir Documento
-          </button>
+          motos.length > 0 && !showForm && (
+            <button className="btn btn-primary" onClick={() => { resetForm(); setShowForm(true); }}>
+              <UploadIcon size={18} style={{ marginRight: 'var(--space-1)' }} /> Añadir Documento
+            </button>
+          )
         }
       />
 
@@ -318,7 +360,7 @@ export const Documentacion = () => {
             style={{ minWidth: '180px' }}
           >
             <option value="">Todas las motos</option>
-            {motosArray.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            {motos.map(m => <option key={m.id} value={m.id}>{m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}</option>)}
           </select>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
@@ -341,7 +383,7 @@ export const Documentacion = () => {
           formData={formData}
           setFormData={setFormData}
           documentTypes={documentTypes}
-          motosArray={motosArray}
+          motos={motos}
           editingDoc={editingDoc}
           saving={saving}
           onSubmit={handleSubmit}

@@ -6,7 +6,7 @@ export const DocumentacionForm = ({
   formData,
   setFormData,
   documentTypes,
-  motosArray,
+  motos,
   editingDoc,
   saving,
   onSubmit,
@@ -20,7 +20,7 @@ export const DocumentacionForm = ({
         <div>
           <label className="form-label">Moto *</label>
           <select value={formData.motoId} onChange={e => setFormData(prev => ({ ...prev, motoId: e.target.value }))} className="form-input" required>
-            {motosArray.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            {motos.map(m => <option key={m.id} value={m.id}>{m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}</option>)}
           </select>
         </div>
         <div>

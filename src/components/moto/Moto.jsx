@@ -40,6 +40,10 @@ export const Moto = () => {
   const moto = getMotoModel(selectedMoto)
   const motosArray = getMotoModelsArray()
 
+  // Verificar si la moto seleccionada existe realmente en el garaje
+  const selectedMotoInGarage = motos.find(m => m.id === selectedMoto)
+  const effectiveMoto = selectedMotoInGarage ? getMotoModel(selectedMotoInGarage.id) : null
+
   const tabs = [
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },
     { id: 'facturas', label: 'Facturas', icon: FileTextIcon },
@@ -53,9 +57,9 @@ export const Moto = () => {
       {/* Cabecera superior moderna */}
       <header className="moto-header">
         <div className="moto-header-left">
-          {moto ? (
+          {effectiveMoto ? (
             <>
-              <h1 className="moto-title">{moto.name}</h1>
+              <h1 className="moto-title">{effectiveMoto.name}</h1>
               <span className="moto-subtitle">Panel de Control Moto</span>
             </>
           ) : (
@@ -68,7 +72,7 @@ export const Moto = () => {
       </header>
 
       {/* Aviso cuando no hay motos registradas */}
-      {!moto && motos.length === 0 && (
+      {!effectiveMoto && motos.length === 0 && (
         <div className="moto-empty-state" role="alert">
           <div className="empty-state-content">
             <SettingsIcon size={48} className="empty-state-icon" />
@@ -144,7 +148,7 @@ export const Moto = () => {
       <Modal
         isOpen={showInvoiceModal}
         onClose={() => setShowInvoiceModal(false)}
-        title={moto ? `Subir Facturas - ${moto.name}` : 'Subir Facturas'}
+        title={effectiveMoto ? `Subir Facturas - ${effectiveMoto.name}` : 'Subir Facturas'}
         size="lg"
       >
         <ImageUpload 

@@ -398,6 +398,16 @@ export class MotoAtlas26DB extends Dexie {
   // ============ FACTURAS (INVOICES) ============
 
   async saveInvoice(invoiceData) {
+    // Validar que motoId corresponde a una moto existente en el garaje
+    if (invoiceData.motoId !== undefined && invoiceData.motoId !== null && invoiceData.motoId !== '') {
+      const moto = await this.motorcycles.get(Number(invoiceData.motoId) || invoiceData.motoId);
+      if (!moto) {
+        throw new Error('La moto seleccionada no existe en el garaje. No se puede guardar la factura sin una moto válida.');
+      }
+    } else {
+      throw new Error('Debe seleccionar una moto para asociar la factura.');
+    }
+
     return await this.invoices.add({
       ...invoiceData,
       createdAt: new Date()
@@ -427,6 +437,16 @@ export class MotoAtlas26DB extends Dexie {
   // ============ MANTENIMIENTOS (NUEVA TABLA) ============
 
   async saveMaintenanceRecord(maintenanceData) {
+    // Validar que motoId corresponde a una moto existente en el garaje
+    if (maintenanceData.motoId !== undefined && maintenanceData.motoId !== null && maintenanceData.motoId !== '') {
+      const moto = await this.motorcycles.get(Number(maintenanceData.motoId) || maintenanceData.motoId);
+      if (!moto) {
+        throw new Error('La moto seleccionada no existe en el garaje. No se puede guardar el mantenimiento sin una moto válida.');
+      }
+    } else {
+      throw new Error('Debe seleccionar una moto para asociar el mantenimiento.');
+    }
+
     return await this.maintenances.add({
       ...maintenanceData,
       createdAt: new Date()
@@ -456,6 +476,16 @@ export class MotoAtlas26DB extends Dexie {
   // ============ DOCUMENTOS MOTO (GUANTERA DIGITAL) ============
 
   async saveMotoDocument(documentData) {
+    // Validar que motoId corresponde a una moto existente en el garaje
+    if (documentData.motoId !== undefined && documentData.motoId !== null && documentData.motoId !== '') {
+      const moto = await this.motorcycles.get(Number(documentData.motoId) || documentData.motoId);
+      if (!moto) {
+        throw new Error('La moto seleccionada no existe en el garaje. No se puede guardar el documento sin una moto válida.');
+      }
+    } else {
+      throw new Error('Debe seleccionar una moto para asociar el documento.');
+    }
+
     return await this.motoDocuments.add({
       ...documentData,
       createdAt: new Date()
