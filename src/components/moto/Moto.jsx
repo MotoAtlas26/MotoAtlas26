@@ -5,7 +5,7 @@ import { useGPX } from '../../context/GPXContext'
 import { useDatabase } from '../../hooks/useDatabase'
 import { Modal, SectionHeader, BlobImage } from '../shared'
 import { SettingsIcon } from '../shared/Icons'
-import { formatFileSize, formatDateTime, getFileIcon } from '../../utils/formatters'
+import { formatFileSize, formatDateTime, getFileIcon, formatMotoName } from '../../utils/formatters'
 
 import { Mantenimiento } from './Mantenimiento'
 import Documentacion from './Documentacion'
@@ -56,7 +56,7 @@ export const Moto = () => {
         <div className="moto-header-left">
           {activeMoto ? (
             <>
-              <h1 className="moto-title">{activeMoto.brand} {activeMoto.model}</h1>
+              <h1 className="moto-title">{formatMotoName(activeMoto)}</h1>
               <span className="moto-subtitle">{activeMoto.year} • {activeMoto.plate}</span>
             </>
           ) : (
@@ -73,7 +73,7 @@ export const Moto = () => {
             onChange={(e) => saveSetting('selectedMoto', e.target.value)}
           >
             {motos.map(m => (
-              <option key={m.id} value={m.id}>{m.brand} {m.model}</option>
+              <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
             ))}
           </select>
         )}

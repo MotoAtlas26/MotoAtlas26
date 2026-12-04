@@ -132,10 +132,23 @@ export const formatCurrency = (amount, currency = 'EUR') => {
 }
 
 /**
+/**
  * Format number with thousand separators
  * @param {number} num - Number to format
  * @returns {string} Formatted number string
  */
 export const formatNumber = (num) => {
   return new Intl.NumberFormat('es-ES').format(num)
+}
+
+/**
+ * Format moto name from object
+ * @param {Object} m - Moto object
+ * @returns {string} Formatted moto name
+ */
+export const formatMotoName = (m) => {
+  if (!m) return 'Sin moto'
+  const name = [m.brand || m.marca || m.name || m.nombre, m.model || m.modelo].filter(Boolean).join(' ')
+  const plate = m.plate || m.matricula
+  return plate ? `${name} (${plate})` : name
 }

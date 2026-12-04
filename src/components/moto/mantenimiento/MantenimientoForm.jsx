@@ -3,7 +3,7 @@
  * Recibe: { motos, workshops, tires, initialData, onSave, onCancel }
  */
 import React, { useState, useEffect } from 'react'
-import { MAINTENANCE_CATEGORIES, SUSPENSION_FIELDS } from './MantenimientoConstants'
+import { formatMotoName } from '../../../utils/formatters'
 import { SuspensionSetupForm } from './SuspensionSetupForm'
 
 export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave, onCancel }) => {
@@ -89,7 +89,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
           >
             <option value="">Selecciona una moto</option>
             {motos.map(m => (
-              <option key={m.id} value={m.id}>{m.name}</option>
+              <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
             ))}
           </select>
         </div>

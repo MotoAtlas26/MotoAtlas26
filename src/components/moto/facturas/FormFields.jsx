@@ -1,4 +1,4 @@
-import React from 'react'
+import { formatMotoName } from '../../../utils/formatters'
 
 export const FormFields = ({
   selectedMotoId,
@@ -35,7 +35,7 @@ export const FormFields = ({
           <option value="">-- Selecciona una moto --</option>
           {motos.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name}
+              {formatMotoName(m)}
             </option>
           ))}
         </select>
