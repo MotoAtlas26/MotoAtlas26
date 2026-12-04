@@ -144,14 +144,12 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
         title="Facturas"
         subtitle="Gestión de facturas y documentación"
         actions={
-          motos.length > 0 && !openInvoiceForm && (
-            <button
-              className="btn btn-primary"
-              onClick={() => openInvoiceFormModal()}
-            >
-              + Subir Factura
-            </button>
-          )
+          <button
+            className="btn btn-primary"
+            onClick={() => openInvoiceFormModal()}
+          >
+            + Subir Factura
+          </button>
         }
       />
 

@@ -52,25 +52,14 @@ export const Moto = () => {
 
   return (
     <div>
-      <header className="moto-header">
-        <div className="moto-header-left">
-          {activeMoto ? (
-            <>
-              <h1 className="moto-title">{formatMotoName(activeMoto)}</h1>
-              <span className="moto-subtitle">{activeMoto.year} • {activeMoto.plate}</span>
-            </>
-          ) : (
-            <>
-              <h1 className="moto-title">Sin moto seleccionada</h1>
-              <span className="moto-subtitle">Mi Garaje</span>
-            </>
-          )}
-        </div>
-        {motos.length > 1 && (
+      <header className="moto-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+        <h1 className="moto-title" style={{ fontSize: '2rem', fontWeight: 700, margin: 0 }}>Mi Garaje</h1>
+        {motos.length > 0 && (
           <select 
             className="moto-selector"
             value={selectedMoto || ''}
             onChange={(e) => saveSetting('selectedMoto', e.target.value)}
+            style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem' }}
           >
             {motos.map(m => (
               <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
