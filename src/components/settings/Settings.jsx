@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { EmptyState, SectionHeader, SettingCard, Tabs, Modal, InstallAppButton, ThemeSelect, GoogleDriveSyncCard } from '../shared'
 import CatalogDetailView from './CatalogDetailView'
 import { formatBackupName } from '../../utils/formatters'
-import { getMotoModelsArray, getMotoModel } from '../../constants/motoModels'
+
 import { getThemesList, THEMES } from '../../constants/themes'
 import { applyThemeToDocument, validateActiveTheme, refreshActiveCustomTheme, getSavedTheme } from '../../utils/themeEngine'
 import { TrashIcon, DownloadIcon, UploadIcon, FolderIcon, RefreshCwIcon, EditIcon, WrenchIcon, UserIcon, CheckCircleIcon, MotoIcon, PaletteIcon, PlusIcon, ChevronLeftIcon, CircleIcon, ShieldIcon, ChevronRightIcon, CloudOffIcon, CloudIcon } from '../shared/Icons'
@@ -813,8 +813,8 @@ export const Settings = () => {
   const handleLoadBackup = async (handle) => { await loadBackup(handle); await loadBackupsList() }
   const handleDownloadDB = () => { downloadDB('MotoAtlas26-backup-' + new Date().toISOString().split('T')[0] + '.json') }
 
-  const motoModels = getMotoModelsArray()
-  const selectedMotoModel = getMotoModel(selectedMoto)
+  const motoModels = motorcycles
+  const selectedMotoModel = motorcycles.find((m) => String(m.id) === String(selectedMoto))
 
   const renderAppearanceTab = () => {
     const selectedTheme = availableThemes.find(t => t.id === selectedThemeId) || availableThemes[0]

@@ -6,7 +6,7 @@ import { useDatabase } from '../../hooks/useDatabase'
 import { Modal, SectionHeader, BlobImage } from '../shared'
 import { SettingsIcon } from '../shared/Icons'
 import { formatFileSize, formatDateTime, getFileIcon } from '../../utils/formatters'
-import { getMotoModel, getMotoModelsArray } from '../../constants/motoModels'
+
 import { Mantenimiento } from './Mantenimiento'
 import Documentacion from './Documentacion'
 import { MotoDashboard } from './MotoDashboard'
@@ -44,12 +44,9 @@ export const Moto = () => {
     }
   }, [motos.length, selectedMoto])
 
-  const moto = getMotoModel(selectedMoto)
-  const motosArray = getMotoModelsArray()
-
   // Verificar si la moto seleccionada existe realmente en el garaje
   const selectedMotoInGarage = motos.find(m => m.id === selectedMoto)
-  const effectiveMoto = selectedMotoInGarage ? getMotoModel(selectedMotoInGarage.id) : null
+  const effectiveMoto = selectedMotoInGarage ? `${selectedMotoInGarage.brand} ${selectedMotoInGarage.model}` : null
 
   const tabs = [
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },

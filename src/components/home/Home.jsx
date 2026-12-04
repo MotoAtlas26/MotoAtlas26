@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { useGPX } from '../../context/GPXContext'
 import { useAuth } from '../../context/AuthContext'
+import { useDatabase } from '../../hooks/useDatabase'
 import { MotoAtlas26Logo } from '../shared'
 import { GoogleDriveSyncCard } from '../shared'
-import { getMotoModel } from '../../constants/motoModels'
+
 
 // Importación directa de assets (Vite los hashea y garantiza disponibilidad en dist/assets/)
 import cfmoto800Img from '../../assets/motos/800MT-X.webp'
@@ -18,8 +19,17 @@ const FALLBACK_IMAGES = {
 export const Home = () => {
   const { selectedMoto, dbReady } = useGPX()
   const { user, isConnected, syncStatus, lastSync, error: authError, connect, disconnect, syncNow } = useAuth()
+  const { getMotorcycles } = useDatabase()
+  const [motos, setMotos] = useState([])
   const [motoImage, setMotoImage] = useState(null)
   const [imageError, setImageError] = useState(false)
+
+  // Cargar motos del garaje
+  useEffect(() => {
+    if (dbReady) {
+      getMotorcycles().then(data => setMotos(data || []))
+    }
+  }, [dbReady, getMotorcycles])
 
   // Cargar imagen de la moto seleccionada
   useEffect(() => {
@@ -28,9 +38,9 @@ export const Home = () => {
       return
     }
 
-    const model = getMotoModel(selectedMoto)
-    if (model?.image) {
-      setMotoImage(model.image)
+    const moto = motos.find((m) => String(m.id) === String(selectedMoto))
+    if (moto?.image) {
+      setMotoImage(moto.image)
       return
     }
 
@@ -52,8 +62,8 @@ export const Home = () => {
     }
   }
 
-  const currentMoto = selectedMoto ? getMotoModel(selectedMoto) : null
-  const motoName = currentMoto?.name || 'Mi Moto'
+  const currentMoto = selectedMoto ? motos.find((m) => String(m.id) === String(selectedMoto)) : null
+  const motoName = currentMoto ? `${currentMoto.brand} ${currentMoto.model}` : 'Mi Moto'
   const motoBrand = currentMoto?.brand || ''
 
   return (

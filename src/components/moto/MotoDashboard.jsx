@@ -23,16 +23,17 @@ const getExpirationStatus = (days) => {
 
 export const MotoDashboard = ({ selectedMoto }) => {
   const { selectedMoto: gpxSelectedMoto } = useGPX()
-  const moto = getMotoModel(selectedMoto || gpxSelectedMoto)
-  const motosArray = getMotoModelsArray()
-  const {
-    getMotoDocumentsByMoto,
-    getAllMotoDocuments,
-    getMotoMaintenanceByMoto,
-    getAllMotoMaintenance,
-    getMotoInvoicesByMoto,
-    getAllMotoInvoices
-  } = useDatabase()
+  const { getMotorcycles, getMotoDocumentsByMoto, getAllMotoDocuments, getMotoMaintenanceByMoto, getAllMotoMaintenance, getMotoInvoicesByMoto, getAllMotoInvoices } = useDatabase()
+  const [motos, setMotos] = useState([])
+  const motoId = selectedMoto || gpxSelectedMoto
+  
+  // Cargar motos para buscar el nombre
+  useEffect(() => {
+    getMotorcycles().then(data => setMotos(data || []))
+  }, [getMotorcycles])
+
+  const moto = motoId ? motos.find((m) => String(m.id) === String(motoId)) : null
+  const motoName = moto ? `${moto.brand} ${moto.model}` : 'Sin moto'
 
   const [documents, setDocuments] = useState([])
   const [maintenance, setMaintenance] = useState([])
