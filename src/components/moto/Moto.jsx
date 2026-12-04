@@ -22,7 +22,6 @@ export const Moto = () => {
   const [showInvoiceModal, setShowInvoiceModal] = useState(false)
   const [view, setView] = useState('dashboard')
 
-  // Cargar motos del garaje
   const loadMotos = useCallback(async () => {
     const data = await getMotorcycles()
     setMotos(data || [])
@@ -41,7 +40,6 @@ export const Moto = () => {
     }
   }, [motos, selectedMoto, saveSetting])
 
-  // Verificar si la moto seleccionada existe realmente en el garaje
   const activeMoto = motos.find(m => String(m.id) === String(selectedMoto))
 
   const tabs = [
@@ -54,7 +52,6 @@ export const Moto = () => {
 
   return (
     <div>
-      {/* Cabecera superior moderna */}
       <header className="moto-header">
         <div className="moto-header-left">
           {activeMoto ? (
@@ -82,7 +79,6 @@ export const Moto = () => {
         )}
       </header>
 
-      {/* Aviso cuando no hay motos registradas */}
       {motos.length === 0 && (
         <div className="moto-empty-state" role="alert">
           <div className="empty-state-content">
@@ -100,7 +96,6 @@ export const Moto = () => {
         </div>
       )}
 
-      {/* Barra de pestañas segmentada moderna */}
       {motos.length > 0 && (
         <>
           <nav className="moto-segmented-tabs" role="tablist" aria-label="Secciones de la moto">
@@ -124,54 +119,13 @@ export const Moto = () => {
             })}
           </nav>
 
-          {/* Dashboard Técnico Real */}
-          {view === 'dashboard' && (
-            <MotoDashboard selectedMoto={selectedMoto} />
-          )}
-
-          {/* Vista de Mantenimiento */}
-          {view === 'mantenimiento' && (
-            <div id="panel-mantenimiento" role="tabpanel" aria-labelledby="tab-mantenimiento">
-              <Mantenimiento />
-            </div>
-          )}
-
-          {/* Vista de Documentación (Guantera Digital) */}
-          {view === 'documentacion' && (
-            <div id="panel-documentacion" role="tabpanel" aria-labelledby="tab-documentacion">
-              <Documentacion />
-            </div>
-          )}
-
-          {/* Vista de Manuales */}
-          {view === 'manuales' && (
-            <div id="panel-manuales" role="tabpanel" aria-labelledby="tab-manuales">
-              <Manuales selectedMoto={activeMoto} />
-            </div>
-          )}
-
-          {/* Vista de Facturas */}
-          {view === 'facturas' && (
-            <div id="panel-facturas" role="tabpanel" aria-labelledby="tab-facturas">
-              <Facturas />
-            </div>
-          )}
+          {view === 'dashboard' && <MotoDashboard selectedMoto={selectedMoto} />}
+          {view === 'mantenimiento' && <Mantenimiento motos={motos} selectedMoto={activeMoto} />}
+          {view === 'documentacion' && <Documentacion motos={motos} selectedMoto={activeMoto} />}
+          {view === 'manuales' && <Manuales motos={motos} selectedMoto={activeMoto} />}
+          {view === 'facturas' && <Facturas motos={motos} selectedMoto={activeMoto} />}
         </>
       )}
-
-      {/* Modal de Facturas */}
-      <Modal
-        isOpen={showInvoiceModal}
-        onClose={() => setShowInvoiceModal(false)}
-        title={activeMoto ? `Subir Facturas - ${activeMoto.brand} ${activeMoto.model}` : 'Subir Facturas'}
-        size="lg"
-      >
-        <ImageUpload 
-          motoId={selectedMoto} 
-          type="invoice" 
-          onUploadComplete={() => setShowInvoiceModal(false)}
-        />
-      </Modal>
     </div>
   )
 }

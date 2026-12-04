@@ -8,31 +8,33 @@ import { FacturaForm } from './FacturaForm'
 import { FacturaList } from './FacturaList'
 import { FacturaViewerModal } from './FacturaViewerModal'
 
-export const Facturas = () => {
-  const { selectedMoto } = useGPX()
+export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
+  const { selectedMoto: contextMoto } = useGPX()
+  const selectedMoto = propsMoto?.id || contextMoto
   const navigate = useNavigate()
   const {
     saveInvoice,
     getInvoicesByMoto,
-    getAllInvoices,
-    deleteInvoice,
     getAllMotorcycles,
-    getAllWorkshops
+    getAllWorkshops,
+    deleteInvoice
   } = useDatabase()
   
   const [invoices, setInvoices] = useState([])
   const [selectedInvoice, setSelectedInvoice] = useState(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
   const [openInvoiceForm, setOpenInvoiceForm] = useState(false)
-  const [motos, setMotos] = useState([])
+  const [motos, setMotos] = useState(propsMotos || [])
   const [workshops, setWorkshops] = useState([])
 
-  // Load motos and workshops
   const loadMotos = useCallback(async () => {
     const motosData = await getAllMotorcycles()
     setMotos(motosData || [])
-    return motosData
   }, [getAllMotorcycles])
+
+  useEffect(() => {
+    if (!propsMotos) loadMotos()
+  }, [propsMotos, loadMotos])
 
   const loadWorkshops = useCallback(async () => {
     const workshopsData = await getAllWorkshops()

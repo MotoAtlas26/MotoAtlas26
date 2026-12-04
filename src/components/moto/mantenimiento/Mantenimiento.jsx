@@ -12,19 +12,19 @@ import { MantenimientoForm } from './MantenimientoForm'
 import { MantenimientoList } from './MantenimientoList'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
 
-export const Mantenimiento = () => {
-  const { selectedMoto } = useGPX()
+export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
+  const { selectedMoto: contextMoto } = useGPX()
+  const selectedMoto = propsMoto?.id || contextMoto
   const navigate = useNavigate()
   const { 
     saveMaintenanceRecord, 
     getMaintenancesByMoto, 
-    getAllMaintenances, 
     getAllTires, 
     deleteMaintenanceRecord,
     getAllMotorcycles
   } = useDatabase()
   
-  const [motos, setMotos] = useState([])
+  const [motos, setMotos] = useState(propsMotos || [])
   const [maintenances, setMaintenances] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -32,11 +32,14 @@ export const Mantenimiento = () => {
   const [tires, setTires] = useState([])
   const [filters, setFilters] = useState({ category: 'all', moto: 'all', workshop: 'all' })
 
-  // Cargar motos del garaje
   const loadMotos = useCallback(async () => {
     const motosData = await getAllMotorcycles()
     setMotos(motosData || [])
   }, [getAllMotorcycles])
+
+  useEffect(() => {
+    if (!propsMotos) loadMotos()
+  }, [propsMotos, loadMotos])
 
   // Cargar historial
   const loadMaintenances = useCallback(async () => {
