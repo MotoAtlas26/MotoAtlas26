@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ImageUpload } from '../upload/ImageUpload'
 import { useGPX } from '../../context/GPXContext'
@@ -24,11 +24,18 @@ export const Moto = () => {
   const [view, setView] = useState('dashboard')
 
   // Cargar motos del garaje
-  useEffect(() => {
+  const loadMotos = useCallback(async () => {
     if (dbReady) {
-      getMotorcycles().then(setMotos)
+      const data = await getMotorcycles()
+      setMotos(data || [])
     }
   }, [dbReady, getMotorcycles])
+
+  useEffect(() => {
+    loadMotos()
+    window.addEventListener('motoatlas:drive-synced', loadMotos)
+    return () => window.removeEventListener('motoatlas:drive-synced', loadMotos)
+  }, [loadMotos])
 
   // Limpiar selectedMoto obsoleto si no hay motos
   useEffect(() => {

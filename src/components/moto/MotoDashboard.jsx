@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useDatabase } from '../../hooks/useDatabase'
 import { useGPX } from '../../context/GPXContext'
-import { getMotoModel, getMotoModelsArray } from '../../constants/motoModels'
 import { formatDate } from '../../utils/formatters'
 import { HomeIcon, WrenchIcon, ShieldIcon, FileTextIcon, CalendarIcon, PhoneIcon, FolderIcon, PlusIcon, TrashIcon, EditIcon, EyeIcon, DownloadIcon, UploadIcon } from '../shared/Icons'
 

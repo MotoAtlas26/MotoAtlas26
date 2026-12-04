@@ -1,6 +1,5 @@
 import React from 'react'
 import { formatDate, formatFileSize } from '../../../utils/formatters'
-import { getMotoModel } from '../../../constants/motoModels'
 import { TrashIcon, EditIcon, EyeIcon, DownloadIcon, CalendarIcon, PhoneIcon, ShieldIcon, FileIcon, UploadIcon } from '../../shared/Icons'
 
 const isPDF = (mime) => mime === 'application/pdf'
@@ -27,6 +26,7 @@ export const DocumentacionList = ({
   documents,
   documentTypes,
   filterMotoId,
+  motos = [],
   onView,
   onEdit,
   onDelete
@@ -49,7 +49,8 @@ export const DocumentacionList = ({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-3)', padding: 'var(--space-3)' }}>
       {documents.map(doc => {
-        const moto = getMotoModel(doc.motoId)
+        const moto = motos.find(m => String(m.id) === String(doc.motoId))
+        const motoName = moto ? `${moto.brand} ${moto.model}` : 'Moto eliminada'
         const docType = documentTypes.find(t => t.code === doc.docType) || { name: doc.docType, hasExpiration: false, isInsurance: false }
         const daysLeft = doc.expirationDate ? getDaysUntil(doc.expirationDate) : null
         const status = daysLeft !== null ? getExpirationStatus(daysLeft) : null
@@ -71,7 +72,7 @@ export const DocumentacionList = ({
                 <FileIcon size={24} style={{ color: 'var(--color-primary)' }} />
                 <div>
                   <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{doc.title}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{moto?.name || doc.motoId}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{motoName}</div>
                 </div>
               </div>
               <span style={{

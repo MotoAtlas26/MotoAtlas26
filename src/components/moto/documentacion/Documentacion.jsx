@@ -396,7 +396,7 @@ export const Documentacion = () => {
         <DocumentacionViewer
           viewerDoc={viewerDoc}
           documentTypes={documentTypes}
-          getMotoModel={getMotoModel}
+          motos={motos}
           onClose={closeViewer}
           onDownload={downloadFile}
           onEdit={handleEdit}
@@ -410,6 +410,7 @@ export const Documentacion = () => {
           documents={documents}
           documentTypes={documentTypes}
           filterMotoId={filterMotoId}
+          motos={motos}
           onView={handleView}
           onEdit={handleEdit}
           onDelete={handleDelete}

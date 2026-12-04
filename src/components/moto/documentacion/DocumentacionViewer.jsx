@@ -16,11 +16,12 @@ const renderFileViewer = (doc) => {
   return <p style={{ padding: 'var(--space-4)', textAlign: 'center' }}>Formato no previsualizable</p>
 }
 
-export const DocumentacionViewer = ({ viewerDoc, documentTypes, getMotoModel, onClose, onDownload, onEdit, onDelete }) => {
+export const DocumentacionViewer = ({ viewerDoc, documentTypes, motos = [], onClose, onDownload, onEdit, onDelete }) => {
   if (!viewerDoc) return null
 
   const docType = documentTypes.find(t => t.code === viewerDoc.docType) || { name: viewerDoc.docType }
-  const moto = getMotoModel(viewerDoc.motoId)
+  const moto = motos.find(m => String(m.id) === String(viewerDoc.motoId))
+  const motoName = moto ? `${moto.brand} ${moto.model}` : 'Moto eliminada'
   const daysLeft = viewerDoc.expirationDate ? (() => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -43,7 +44,7 @@ export const DocumentacionViewer = ({ viewerDoc, documentTypes, getMotoModel, on
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', paddingBottom: 'var(--space-2)', borderBottom: '1px solid var(--color-card-border)' }}>
         <div>
           <span style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Moto: </span>
-          <strong>{moto?.name || viewerDoc.motoId}</strong>
+          <strong>{motoName}</strong>
           <span style={{ marginLeft: 'var(--space-3)', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Tipo: </span>
           <span style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary)', padding: '2px 8px', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 600 }}>
             {docType.name}
