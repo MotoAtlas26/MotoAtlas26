@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import { db } from '../../../services/db'
+import { useDatabase } from '../../../hooks/useDatabase'
 import { SectionHeader } from '../../shared'
 import invoiceParser from '../../../utils/invoiceParser'
 import { UploadZone } from './UploadZone'
@@ -11,13 +12,46 @@ const { parseInvoiceFile } = invoiceParser
 export const FacturaForm = ({
   open,
   setOpen,
-  motos,
-  workshops,
+  motos: motosProp,
+  workshops: workshopsProp,
   selectedMotoId: initialSelectedMotoId,
   onSave,
   onCancel,
   initialData = {}
 }) => {
+  const { getMotorcycles } = useDatabase()
+  const [motos, setMotos] = useState(motosProp || [])
+  const [workshops, setWorkshops] = useState(workshopsProp || [])
+
+  // Fallback: cargar motos si la prop llega vacía
+  useEffect(() => {
+    if (motos.length === 0) {
+      getMotorcycles().then(data => setMotos(data || []))
+    }
+  }, [motos.length, getMotorcycles])
+
+  // Fallback: cargar talleres si la prop llega vacía
+  useEffect(() => {
+    if (workshops.length === 0) {
+      db.getAllWorkshops().then(data => setWorkshops(data || []))
+    }
+  }, [workshops.length])
+
+  // Auto-seleccionar moto activa o la primera si solo hay una
+  useEffect(() => {
+    if (motos.length > 0 && !selectedMotoId) {
+      // Si hay una moto preseleccionada en initialData, usarla
+      if (initialData.motoId) {
+        setSelectedMotoId(initialData.motoId)
+      } else if (initialSelectedMotoId) {
+        setSelectedMotoId(initialSelectedMotoId)
+      } else if (motos.length === 1) {
+        // Si solo hay una moto, seleccionarla automáticamente
+        setSelectedMotoId(motos[0].id)
+      }
+    }
+  }, [motos, selectedMotoId, initialSelectedMotoId, initialData.motoId])
+
   const [
     date,
     setDate
