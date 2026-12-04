@@ -15,7 +15,7 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   const {
     saveInvoice,
     getInvoicesByMoto,
-    getAllMotorcycles,
+    getMotorcycles,
     getAllWorkshops,
     deleteInvoice
   } = useDatabase()
@@ -28,9 +28,9 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   const [workshops, setWorkshops] = useState([])
 
   const loadMotos = useCallback(async () => {
-    const motosData = await getAllMotorcycles()
+    const motosData = await getMotorcycles()
     setMotos(motosData || [])
-  }, [getAllMotorcycles])
+  }, [getMotorcycles])
 
   useEffect(() => {
     if (!propsMotos) loadMotos()

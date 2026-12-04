@@ -59,7 +59,15 @@ export const Moto = () => {
             className="moto-selector"
             value={selectedMoto || ''}
             onChange={(e) => saveSetting('selectedMoto', e.target.value)}
-            style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem' }}
+            style={{ 
+              backgroundColor: 'var(--color-card, #181a20)',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-card-border)',
+              borderRadius: '10px',
+              padding: '0.5rem 0.9rem',
+              fontWeight: 600,
+              cursor: 'pointer'
+            }}
           >
             {motos.map(m => (
               <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
