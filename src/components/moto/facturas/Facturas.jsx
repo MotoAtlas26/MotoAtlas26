@@ -16,7 +16,7 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
     saveInvoice,
     getInvoicesByMoto,
     getMotorcycles,
-    getAllWorkshops,
+    getWorkshops,
     deleteInvoice
   } = useDatabase()
   
@@ -37,10 +37,10 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   }, [propsMotos, loadMotos])
 
   const loadWorkshops = useCallback(async () => {
-    const workshopsData = await getAllWorkshops()
+    const workshopsData = await getWorkshops()
     setWorkshops(workshopsData || [])
     return workshopsData
-  }, [getAllWorkshops])
+  }, [getWorkshops])
 
   // Cargar facturas
   const loadInvoices = useCallback(async () => {
