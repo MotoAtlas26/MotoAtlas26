@@ -3,6 +3,7 @@
  * Recibe: { motos, workshops, tires, initialData, onSave, onCancel }
  */
 import React, { useState, useEffect } from 'react'
+import { MAINTENANCE_CATEGORIES, SUSPENSION_FIELDS } from './MantenimientoConstants'
 import { formatMotoName } from '../../../utils/formatters'
 import { SuspensionSetupForm } from './SuspensionSetupForm'
 
