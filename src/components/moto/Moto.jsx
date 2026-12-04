@@ -15,21 +15,18 @@ import Manuales from './manuales/Manuales'
 import { TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, ShieldIcon, BookIcon } from '../shared/Icons'
 
 export const Moto = () => {
-  const { selectedMoto, dbReady } = useGPX()
+  const { selectedMoto, saveSetting } = useGPX()
   const { getMotorcycles } = useDatabase()
   const navigate = useNavigate()
   const [motos, setMotos] = useState([])
   const [showInvoiceModal, setShowInvoiceModal] = useState(false)
-  const [selectedMotoId, setSelectedMotoId] = useState(selectedMoto)
   const [view, setView] = useState('dashboard')
 
   // Cargar motos del garaje
   const loadMotos = useCallback(async () => {
-    if (dbReady) {
-      const data = await getMotorcycles()
-      setMotos(data || [])
-    }
-  }, [dbReady, getMotorcycles])
+    const data = await getMotorcycles()
+    setMotos(data || [])
+  }, [getMotorcycles])
 
   useEffect(() => {
     loadMotos()
@@ -37,16 +34,15 @@ export const Moto = () => {
     return () => window.removeEventListener('motoatlas:drive-synced', loadMotos)
   }, [loadMotos])
 
-  // Limpiar selectedMoto obsoleto si no hay motos
+  // Auto-seleccionar la primera moto si no hay ninguna seleccionada
   useEffect(() => {
-    if (motos.length === 0 && selectedMoto) {
-      localStorage.removeItem('selectedMoto')
+    if (motos.length > 0 && !selectedMoto) {
+      saveSetting('selectedMoto', motos[0].id)
     }
-  }, [motos.length, selectedMoto])
+  }, [motos, selectedMoto, saveSetting])
 
   // Verificar si la moto seleccionada existe realmente en el garaje
-  const selectedMotoInGarage = motos.find(m => m.id === selectedMoto)
-  const effectiveMoto = selectedMotoInGarage ? `${selectedMotoInGarage.brand} ${selectedMotoInGarage.model}` : null
+  const activeMoto = motos.find(m => String(m.id) === String(selectedMoto))
 
   const tabs = [
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },
@@ -61,10 +57,10 @@ export const Moto = () => {
       {/* Cabecera superior moderna */}
       <header className="moto-header">
         <div className="moto-header-left">
-          {effectiveMoto ? (
+          {activeMoto ? (
             <>
-              <h1 className="moto-title">{effectiveMoto.name}</h1>
-              <span className="moto-subtitle">Panel de Control Moto</span>
+              <h1 className="moto-title">{activeMoto.brand} {activeMoto.model}</h1>
+              <span className="moto-subtitle">{activeMoto.year} • {activeMoto.plate}</span>
             </>
           ) : (
             <>
@@ -73,13 +69,24 @@ export const Moto = () => {
             </>
           )}
         </div>
+        {motos.length > 1 && (
+          <select 
+            className="moto-selector"
+            value={selectedMoto || ''}
+            onChange={(e) => saveSetting('selectedMoto', e.target.value)}
+          >
+            {motos.map(m => (
+              <option key={m.id} value={m.id}>{m.brand} {m.model}</option>
+            ))}
+          </select>
+        )}
       </header>
 
       {/* Aviso cuando no hay motos registradas */}
-      {!effectiveMoto && motos.length === 0 && (
+      {motos.length === 0 && (
         <div className="moto-empty-state" role="alert">
           <div className="empty-state-content">
-            <SettingsIcon size={48} className="empty-state-icon" />
+            <SettingsIcon size={48} className="empty-state-icon" style={{ display: 'block', margin: '0 auto 1rem' }} />
             <h2>No hay motos en el garaje</h2>
             <p>Registra tu primera moto en <strong>Configuración → Listados</strong> para acceder a todas las funcionalidades.</p>
             <button 
@@ -94,65 +101,69 @@ export const Moto = () => {
       )}
 
       {/* Barra de pestañas segmentada moderna */}
-      <nav className="moto-segmented-tabs" role="tablist" aria-label="Secciones de la moto">
-        {tabs.map((tab) => {
-          const Icon = tab.icon
-          const isActive = view === tab.id
-          return (
-            <button
-              key={tab.id}
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`panel-${tab.id}`}
-              id={`tab-${tab.id}`}
-              className={`moto-tab ${isActive ? 'active' : ''}`}
-              onClick={() => setView(tab.id)}
-            >
-              <Icon size={18} />
-              <span>{tab.label}</span>
-            </button>
-          )
-        })}
-      </nav>
+      {motos.length > 0 && (
+        <>
+          <nav className="moto-segmented-tabs" role="tablist" aria-label="Secciones de la moto">
+            {tabs.map((tab) => {
+              const Icon = tab.icon
+              const isActive = view === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={`panel-${tab.id}`}
+                  id={`tab-${tab.id}`}
+                  className={`moto-tab ${isActive ? 'active' : ''}`}
+                  onClick={() => setView(tab.id)}
+                >
+                  <Icon size={18} />
+                  <span>{tab.label}</span>
+                </button>
+              )
+            })}
+          </nav>
 
-      {/* Dashboard Técnico Real */}
-      {view === 'dashboard' && (
-        <MotoDashboard selectedMoto={selectedMoto} />
-      )}
+          {/* Dashboard Técnico Real */}
+          {view === 'dashboard' && (
+            <MotoDashboard selectedMoto={selectedMoto} />
+          )}
 
-      {/* Vista de Mantenimiento */}
-      {view === 'mantenimiento' && (
-        <div id="panel-mantenimiento" role="tabpanel" aria-labelledby="tab-mantenimiento">
-          <Mantenimiento />
-        </div>
-      )}
+          {/* Vista de Mantenimiento */}
+          {view === 'mantenimiento' && (
+            <div id="panel-mantenimiento" role="tabpanel" aria-labelledby="tab-mantenimiento">
+              <Mantenimiento />
+            </div>
+          )}
 
-      {/* Vista de Documentación (Guantera Digital) */}
-      {view === 'documentacion' && (
-        <div id="panel-documentacion" role="tabpanel" aria-labelledby="tab-documentacion">
-          <Documentacion />
-        </div>
-      )}
+          {/* Vista de Documentación (Guantera Digital) */}
+          {view === 'documentacion' && (
+            <div id="panel-documentacion" role="tabpanel" aria-labelledby="tab-documentacion">
+              <Documentacion />
+            </div>
+          )}
 
-      {/* Vista de Manuales */}
-      {view === 'manuales' && (
-        <div id="panel-manuales" role="tabpanel" aria-labelledby="tab-manuales">
-          <Manuales selectedMoto={selectedMoto} />
-        </div>
-      )}
+          {/* Vista de Manuales */}
+          {view === 'manuales' && (
+            <div id="panel-manuales" role="tabpanel" aria-labelledby="tab-manuales">
+              <Manuales selectedMoto={activeMoto} />
+            </div>
+          )}
 
-      {/* Vista de Facturas */}
-      {view === 'facturas' && (
-        <div id="panel-facturas" role="tabpanel" aria-labelledby="tab-facturas">
-          <Facturas />
-        </div>
+          {/* Vista de Facturas */}
+          {view === 'facturas' && (
+            <div id="panel-facturas" role="tabpanel" aria-labelledby="tab-facturas">
+              <Facturas />
+            </div>
+          )}
+        </>
       )}
 
       {/* Modal de Facturas */}
       <Modal
         isOpen={showInvoiceModal}
         onClose={() => setShowInvoiceModal(false)}
-        title={effectiveMoto ? `Subir Facturas - ${effectiveMoto.name}` : 'Subir Facturas'}
+        title={activeMoto ? `Subir Facturas - ${activeMoto.brand} ${activeMoto.model}` : 'Subir Facturas'}
         size="lg"
       >
         <ImageUpload 

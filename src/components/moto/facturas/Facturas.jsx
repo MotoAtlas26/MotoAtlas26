@@ -120,7 +120,7 @@ export const Facturas = () => {
   if (motos.length === 0) {
     return (
       <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
-        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem' }} />
+        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem', display: 'block', margin: '0 auto 1rem' }} />
         <h3 style={{ margin: '0 0 0.5rem', color: 'var(--color-text-primary)' }}>No hay motos en el garaje</h3>
         <p style={{ margin: '0 0 1.5rem', color: 'var(--color-text-secondary)' }}>
           Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle facturas
