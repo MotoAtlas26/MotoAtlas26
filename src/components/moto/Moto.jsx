@@ -81,9 +81,9 @@ export const Moto = () => {
             <button 
               type="button"
               className="btn btn-primary"
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate('/settings?tab=listados&list=motos')}
             >
-              <SettingsIcon size={18} /> Ir a Configuración
+              <SettingsIcon size={18} /> Ir al Garaje
             </button>
           </div>
         </div>

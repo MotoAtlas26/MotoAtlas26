@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useGPX } from '../../context/GPXContext'
 import { useDatabase } from '../../hooks/useDatabase'
 import { useAuth } from '../../context/AuthContext'
@@ -40,6 +40,17 @@ export const Settings = () => {
   const [colorTheme, setColorTheme] = useState(savedTheme.themeId)
   const [selectedThemeId, setSelectedThemeId] = useState(savedTheme.themeId)
   const [appliedThemeId, setAppliedThemeId] = useState(savedTheme.themeId)
+
+  // Handle deep linking to specific tabs/catalogs
+  const [searchParams] = useSearchParams()
+  useEffect(() => {
+    const tab = searchParams.get('tab')
+    const list = searchParams.get('list')
+    if (tab === 'listados' && list === 'motos') {
+      setActiveTab('lists')
+      setActiveCatalog('garaje')
+    }
+  }, [searchParams])
   
   const { 
     fsSupported, 

@@ -128,9 +128,9 @@ export const Facturas = () => {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => navigate('/settings')}
+          onClick={() => navigate('/settings?tab=listados&list=motos')}
         >
-          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir a Configuración
+          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir al Garaje
         </button>
       </div>
     )
