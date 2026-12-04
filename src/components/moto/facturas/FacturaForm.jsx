@@ -20,74 +20,19 @@ export const FacturaForm = ({
   initialData = {}
 }) => {
   const { getMotorcycles } = useDatabase()
+
+  // ===== ESTADOS (useState) =====
   const [motos, setMotos] = useState(motosProp || [])
   const [workshops, setWorkshops] = useState(workshopsProp || [])
-
-  // Fallback: cargar motos si la prop llega vacía
-  useEffect(() => {
-    if (motos.length === 0) {
-      getMotorcycles().then(data => setMotos(data || []))
-    }
-  }, [motos.length, getMotorcycles])
-
-  // Fallback: cargar talleres si la prop llega vacía
-  useEffect(() => {
-    if (workshops.length === 0) {
-      db.getAllWorkshops().then(data => setWorkshops(data || []))
-    }
-  }, [workshops.length])
-
-  // Auto-seleccionar moto activa o la primera si solo hay una
-  useEffect(() => {
-    if (motos.length > 0 && !selectedMotoId) {
-      // Si hay una moto preseleccionada en initialData, usarla
-      if (initialData.motoId) {
-        setSelectedMotoId(initialData.motoId)
-      } else if (initialSelectedMotoId) {
-        setSelectedMotoId(initialSelectedMotoId)
-      } else if (motos.length === 1) {
-        // Si solo hay una moto, seleccionarla automáticamente
-        setSelectedMotoId(motos[0].id)
-      }
-    }
-  }, [motos, selectedMotoId, initialSelectedMotoId, initialData.motoId])
-
-  const [
-    date,
-    setDate
-  ] = useState(initialData.date || '')
-  const [
-    invoiceNumber,
-    setInvoiceNumber
-  ] = useState(initialData.invoiceNumber || '')
-  const [
-    odometerKm,
-    setOdometerKm
-  ] = useState(initialData.odometerKm || 0)
-  const [
-    workshopId,
-    setWorkshopId
-  ] = useState(initialData.workshopId || null)
-  const [
-    notes,
-    setNotes
-  ] = useState(initialData.notes || '')
-  const [
-    file,
-    setFile
-  ] = useState(initialData.file || null)
-  const [
-    parsedData,
-    setParsedData
-  ] = useState(null)
-  const [
-    fileLoading,
-    setFileLoading
-  ] = useState(false)
-  const [
-    itemsManual,
-    setItemsManual
-  ] = useState([])
+  const [date, setDate] = useState(initialData.date || '')
+  const [invoiceNumber, setInvoiceNumber] = useState(initialData.invoiceNumber || '')
+  const [odometerKm, setOdometerKm] = useState(initialData.odometerKm || 0)
+  const [workshopId, setWorkshopId] = useState(initialData.workshopId || null)
+  const [notes, setNotes] = useState(initialData.notes || '')
+  const [file, setFile] = useState(initialData.file || null)
+  const [parsedData, setParsedData] = useState(null)
+  const [fileLoading, setFileLoading] = useState(false)
+  const [itemsManual, setItemsManual] = useState([])
   const [isSaving, setIsSaving] = useState(false)
   const [validationError, setValidationError] = useState('')
   // Local state for moto selection, initialized from prop
@@ -113,7 +58,7 @@ export const FacturaForm = ({
     return [...normalizedParsed, ...normalizedManual]
   })
 
-  // Computed total from all items
+  // ===== VALORES COMPUTADOS (useMemo) =====
   const totalAmount = useMemo(() => {
     return items.reduce((acc, item) => {
       const qty = Number(item.quantity) || 0
@@ -122,6 +67,7 @@ export const FacturaForm = ({
     }, 0)
   }, [items])
 
+  // ===== FUNCIONES (useCallback) =====
   // Add a new empty line
   const handleAddItem = useCallback(() => {
     setItems(prev => [...prev, {
@@ -139,41 +85,10 @@ export const FacturaForm = ({
 
   // Update a line field
   const handleUpdateItem = useCallback((id, field, value) => {
-    setItems(prev => prev.map(item => 
+    setItems(prev => prev.map(item =>
       item.id === id ? { ...item, [field]: value } : item
     ))
   }, [])
-
-  // Reset form when initialData changes (for edit mode)
-  useEffect(() => {
-    if (initialData) {
-      setDate(initialData.date || '')
-      setInvoiceNumber(initialData.invoiceNumber || '')
-      setOdometerKm(initialData.odometerKm || 0)
-      setWorkshopId(initialData.workshopId || null)
-      setNotes(initialData.notes || '')
-      setFile(initialData.file || null)
-      setParsedData(initialData.parsedData || null)
-      setItemsManual(initialData.itemsManual || [])
-      setSelectedMotoId(initialData.motoId || '')
-      // Reset items from initialData
-      const parsed = initialData.parsedData?.items || []
-      const manual = initialData.items || initialData.itemsManual || []
-      const normalizedParsed = parsed.map(item => ({
-        id: item.id || crypto.randomUUID(),
-        description: item.description || item.concept || '',
-        quantity: Number(item.quantity) || 1,
-        unitPrice: Number(item.unitPrice) || Number(item.price) || 0
-      }))
-      const normalizedManual = manual.map(item => ({
-        id: item.id || crypto.randomUUID(),
-        description: item.description || item.concept || '',
-        quantity: Number(item.quantity) || 1,
-        unitPrice: Number(item.unitPrice) || Number(item.price) || 0
-      }))
-      setItems([...normalizedParsed, ...normalizedManual])
-    }
-  }, [initialData])
 
   // Parse PDF on file select
   const handleFileChange = useCallback(async (e) => {
@@ -257,6 +172,68 @@ export const FacturaForm = ({
     }
   }, [selectedMotoId, workshopId, date, odometerKm, invoiceNumber, notes, file, onSave, items, totalAmount])
 
+  // ===== EFECTOS (useEffect) =====
+  // Fallback: cargar motos si la prop llega vacía
+  useEffect(() => {
+    if (motos.length === 0) {
+      getMotorcycles().then(data => setMotos(data || []))
+    }
+  }, [motos.length, getMotorcycles])
+
+  // Fallback: cargar talleres si la prop llega vacía
+  useEffect(() => {
+    if (workshops.length === 0) {
+      db.getAllWorkshops().then(data => setWorkshops(data || []))
+    }
+  }, [workshops.length])
+
+  // Auto-seleccionar moto activa o la primera si solo hay una
+  useEffect(() => {
+    if (motos.length > 0 && !selectedMotoId) {
+      // Si hay una moto preseleccionada en initialData, usarla
+      if (initialData.motoId) {
+        setSelectedMotoId(initialData.motoId)
+      } else if (initialSelectedMotoId) {
+        setSelectedMotoId(initialSelectedMotoId)
+      } else if (motos.length === 1) {
+        // Si solo hay una moto, seleccionarla automáticamente
+        setSelectedMotoId(motos[0].id)
+      }
+    }
+  }, [motos, selectedMotoId, initialSelectedMotoId, initialData.motoId])
+
+  // Reset form when initialData changes (for edit mode)
+  useEffect(() => {
+    if (initialData) {
+      setDate(initialData.date || '')
+      setInvoiceNumber(initialData.invoiceNumber || '')
+      setOdometerKm(initialData.odometerKm || 0)
+      setWorkshopId(initialData.workshopId || null)
+      setNotes(initialData.notes || '')
+      setFile(initialData.file || null)
+      setParsedData(initialData.parsedData || null)
+      setItemsManual(initialData.itemsManual || [])
+      setSelectedMotoId(initialData.motoId || '')
+      // Reset items from initialData
+      const parsed = initialData.parsedData?.items || []
+      const manual = initialData.items || initialData.itemsManual || []
+      const normalizedParsed = parsed.map(item => ({
+        id: item.id || crypto.randomUUID(),
+        description: item.description || item.concept || '',
+        quantity: Number(item.quantity) || 1,
+        unitPrice: Number(item.unitPrice) || Number(item.price) || 0
+      }))
+      const normalizedManual = manual.map(item => ({
+        id: item.id || crypto.randomUUID(),
+        description: item.description || item.concept || '',
+        quantity: Number(item.quantity) || 1,
+        unitPrice: Number(item.unitPrice) || Number(item.price) || 0
+      }))
+      setItems([...normalizedParsed, ...normalizedManual])
+    }
+  }, [initialData])
+
+  // ===== RENDER =====
   return (
     <div className="invoice-form">
       <SectionHeader
