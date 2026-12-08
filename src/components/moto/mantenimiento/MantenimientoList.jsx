@@ -2,7 +2,7 @@
  * MantenimientoList - Lista de historial de mantenimientos con filtros
  * Recibe: { maintenances, motos, onEdit, onDelete, onCopySetup, filters, onFilterChange }
  */
-import React from 'react'
+import React, { useMemo } from 'react'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
 import { EmptyState } from '../../../components/shared'
 import { formatMotoName } from '../../../utils/formatters'
@@ -35,6 +35,10 @@ export const MantenimientoList = ({
     ? Math.max(0, (ultimoKm || 0) - (ultimoEngrase.mileage || 0))
     : 0
 
+  // Ordenar motos alfabéticamente en español
+  const sortedMotos = useMemo(() => {
+    return [...motos].sort((a, b) => formatMotoName(a).localeCompare(formatMotoName(b), 'es'))
+  }, [motos])
   return (
     <div>
       <div style={{ marginTop: 'var(--space-4)' }}>
@@ -59,7 +63,7 @@ export const MantenimientoList = ({
               style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
             >
               <option value="all">Todas las motos</option>
-              {motos.map(m => (
+              {sortedMotos.map(m => (
                 <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
               ))}
             </select>

@@ -148,7 +148,11 @@ export const formatNumber = (num) => {
  */
 export const formatMotoName = (m) => {
   if (!m) return 'Sin moto'
-  const name = [m.brand || m.marca || m.name || m.nombre, m.model || m.modelo].filter(Boolean).join(' ')
-  const plate = m.plate || m.matricula
+  // Standardize on brand/model/plate
+  const brand = m.brand || m.marca || ''
+  const model = m.model || m.modelo || ''
+  const plate = m.plate || m.matricula || ''
+  
+  const name = [brand, model].filter(Boolean).join(' ')
   return plate ? `${name} (${plate})` : name
 }

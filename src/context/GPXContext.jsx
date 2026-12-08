@@ -70,6 +70,8 @@ export const GPXProvider = ({ children }) => {
       const savedMoto = await db.getSetting('selectedMoto')
       if (savedMoto) {
         dispatch({ type: 'SET_SELECTED_MOTO', payload: savedMoto })
+      } else {
+        dispatch({ type: 'SET_SELECTED_MOTO', payload: 'cfmoto-800mt-x' })
       }
     }
     init()

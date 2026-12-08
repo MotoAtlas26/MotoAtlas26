@@ -687,7 +687,12 @@ export const Settings = () => {
         initialMileage: motorcycleFormData.initialMileage ? parseInt(motorcycleFormData.initialMileage) : null,
         currentMileage: motorcycleFormData.currentMileage ? parseInt(motorcycleFormData.currentMileage) : null,
         displacement: motorcycleFormData.displacement ? parseInt(motorcycleFormData.displacement) : null,
-        tankCapacity: motorcycleFormData.tankCapacity ? parseFloat(motorcycleFormData.tankCapacity) : null
+        tankCapacity: motorcycleFormData.tankCapacity ? parseFloat(motorcycleFormData.tankCapacity) : null,
+        color: motorcycleFormData.color || '',
+        vin: motorcycleFormData.vin || '',
+        purchaseOrigin: motorcycleFormData.purchaseOrigin || 'dealer',
+        sellerName: motorcycleFormData.sellerName || '',
+        notes: motorcycleFormData.notes || ''
       }
 
       if (editingMotorcycle) {

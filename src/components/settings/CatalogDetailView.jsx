@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { MotoIcon, WrenchIcon, PaletteIcon, PlusIcon, EditIcon, TrashIcon, ChevronLeftIcon, ShieldIcon, CircleIcon } from '../shared/Icons'
+import { formatMotoName } from '../../utils/formatters'
 
 const CATALOG_CONFIG = {
   garaje: {
@@ -17,10 +18,9 @@ const CATALOG_CONFIG = {
     formatItem: (item) => (
       <div className="catalog-item">
         <div className="catalog-item-main">
-          <div className="catalog-item-title">{item.brand} {item.model}</div>
+          <div className="catalog-item-title">{formatMotoName(item)}</div>
           <div className="catalog-item-meta">
             {item.year && <span className="meta-badge">{item.year}</span>}
-            {item.plate && <span className="meta-badge">{item.plate}</span>}
             {item.currentMileage && <span className="meta-badge">{item.currentMileage.toLocaleString()} km</span>}
           </div>
           {item.notes && <div className="catalog-item-notes">{item.notes}</div>}

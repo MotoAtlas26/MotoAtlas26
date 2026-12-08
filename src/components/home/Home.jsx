@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useDatabase } from '../../hooks/useDatabase'
 import { MotoAtlas26Logo } from '../shared'
 import { GoogleDriveSyncCard } from '../shared'
-
+import { MOTO_MODELS, getDefaultMotoModel } from '../../constants/motoModels'
 
 // Importación directa de assets (Vite los hashea y garantiza disponibilidad en dist/assets/)
 import cfmoto800Img from '../../assets/motos/800MT-X.webp'
@@ -17,7 +17,8 @@ const FALLBACK_IMAGES = {
 }
 
 export const Home = () => {
-  const { selectedMoto, dbReady } = useGPX()
+  const { selectedMoto: rawSelectedMoto, dbReady } = useGPX()
+  const selectedMoto = rawSelectedMoto || getDefaultMotoModel().id
   const { user, isConnected, syncStatus, lastSync, error: authError, connect, disconnect, syncNow } = useAuth()
   const { getMotorcycles } = useDatabase()
   const [motos, setMotos] = useState([])

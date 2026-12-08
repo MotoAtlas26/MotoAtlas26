@@ -119,6 +119,26 @@ export class MotoAtlas26DB extends Dexie {
       documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
       manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt'
     })
+
+    // Version 11: Complete motorcycle schema with all fields + hooks for db:changed events
+    this.version(11).stores({
+      tracks: '++id, name, date, distance, elevationGain, duration, createdAt, updatedAt',
+      trackPoints: '++id, trackId, lat, lng, elevation, timestamp, sequence',
+      images: '++id, type, trackId, motoId, fileName, mimeType, size, blob, description, tags, aspectRatio, colorTheme, createdAt',
+      maintenance: '++id, motoId, type, date, mileage, cost, workshop, description, createdAt',
+      motoProfile: '++id, model, year, vin, purchaseDate, currentMileage, updatedAt',
+      settings: '++id, key, value, updatedAt',
+      uploads: '++id, type, fileName, size, status, localPath, remoteUrl, createdAt',
+      workshops: '++id, type, name, specialty, isDefault, createdAt',
+      motorcycles: '++id, brand, model, year, plate, color, vin, purchaseDate, purchaseOrigin, sellerName, initialMileage, currentMileage, displacement, tankCapacity, notes, createdAt, updatedAt',
+      customThemes: '++id, name, brand, createdAt',
+      invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
+      documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
+      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt'
+    })
     
     this.manuals.hook('creating', (primKey, obj, trans) => {
       obj.createdAt = new Date()
@@ -128,6 +148,20 @@ export class MotoAtlas26DB extends Dexie {
       window.dispatchEvent(new CustomEvent('db:changed'))
     })
     this.manuals.hook('deleting', (primKey, obj, trans) => {
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
+    
+    // Motorcycles hooks for db:changed events
+    this.motorcycles.hook('creating', (primKey, obj, trans) => {
+      obj.createdAt = new Date()
+      obj.updatedAt = new Date()
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
+    this.motorcycles.hook('updating', (modifications, primKey, obj, trans) => {
+      modifications.updatedAt = new Date()
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
+    this.motorcycles.hook('deleting', (primKey, obj, trans) => {
       window.dispatchEvent(new CustomEvent('db:changed'))
     })
     
