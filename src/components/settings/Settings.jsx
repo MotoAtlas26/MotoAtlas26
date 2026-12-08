@@ -8,9 +8,9 @@ import CatalogDetailView from './CatalogDetailView'
 import { formatBackupName } from '../../utils/formatters'
 
 import { getThemesList, THEMES } from '../../constants/themes'
-import { MOTO_MODELS, getDefaultMotoModel } from '../../constants/motoModels'
+import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel, addCustomMotoModel, removeCustomMotoModel } from '../../constants/motoModels'
 import { applyThemeToDocument, validateActiveTheme, refreshActiveCustomTheme, getSavedTheme } from '../../utils/themeEngine'
-import { TrashIcon, DownloadIcon, UploadIcon, FolderIcon, RefreshCwIcon, EditIcon, WrenchIcon, UserIcon, CheckCircleIcon, MotoIcon, PaletteIcon, PlusIcon, ChevronLeftIcon, CircleIcon, ShieldIcon, ChevronRightIcon, CloudOffIcon, CloudIcon } from '../shared/Icons'
+import { TrashIcon, DownloadIcon, UploadIcon, FolderIcon, RefreshCwIcon, EditIcon, WrenchIcon, UserIcon, CheckCircleIcon, MotoIcon, PaletteIcon, PlusIcon, ChevronLeftIcon, CircleIcon, ShieldIcon, ChevronRightIcon, CloudOffIcon, CloudIcon, XIcon } from '../shared/Icons'
 
 const TABS = [
   { id: 'appearance', label: 'Apariencia' },
@@ -91,6 +91,18 @@ export const Settings = () => {
   })
   const [deleteCustomThemeConfirm, setDeleteCustomThemeConfirm] = useState(null)
   const [customThemeFormError, setCustomThemeFormError] = useState(null)
+
+  // Custom Moto Models state
+  const [showCustomMotoForm, setShowCustomMotoForm] = useState(false)
+  const [customMotoFormData, setCustomMotoFormData] = useState({
+    name: '',
+    image: null,
+    imagePreview: null
+  })
+  const [customMotoFormError, setCustomMotoFormError] = useState(null)
+  const [customMotoImageError, setCustomMotoImageError] = useState(null)
+  const [removeBgEnabled, setRemoveBgEnabled] = useState(true)
+  const [processingBg, setProcessingBg] = useState(false)
 
   // Tires state
   const [tires, setTires] = useState([])
@@ -796,6 +808,126 @@ export const Settings = () => {
     await saveSetting('selectedMoto', motoId)
   }
 
+  // Custom Moto Model handlers
+  const handleCustomMotoImageChange = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    // Validate file type
+    if (!['image/png', 'image/webp', 'image/jpeg'].includes(file.type)) {
+      setCustomMotoImageError('Formato no válido. Usa PNG, WebP o JPEG.')
+      return
+    }
+
+    setCustomMotoImageError(null)
+    setProcessingBg(true)
+
+    try {
+      let sourceFile = file
+      if (removeBgEnabled) {
+        const { removeBackground } = await import('@imgly/background-removal')
+        const blob = await removeBackground(file, { model: 'isnet_quint8', output: { format: 'image/png' } })
+        sourceFile = blob
+      }
+
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const img = new Image()
+        img.onload = () => {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')
+
+          const targetWidth = 612
+          const targetHeight = 408
+
+          canvas.width = targetWidth
+          canvas.height = targetHeight
+
+          // Contain: centered, scaled maintaining aspect ratio without distortion
+          const scale = Math.min(targetWidth / img.width, targetHeight / img.height)
+          const drawWidth = img.width * scale
+          const drawHeight = img.height * scale
+          const dx = (targetWidth - drawWidth) / 2
+          const dy = (targetHeight - drawHeight) / 2
+
+          ctx.clearRect(0, 0, targetWidth, targetHeight)
+          ctx.drawImage(img, dx, dy, drawWidth, drawHeight)
+
+          const dataUrl = canvas.toDataURL('image/webp', 0.9)
+          setCustomMotoFormData(prev => ({
+            ...prev,
+            image: dataUrl,
+            imagePreview: dataUrl
+          }))
+          setProcessingBg(false)
+        }
+        img.src = event.target.result
+      }
+      reader.readAsDataURL(sourceFile)
+    } catch (err) {
+      setCustomMotoImageError('Error procesando imagen: ' + err.message)
+      setProcessingBg(false)
+    }
+  }
+
+  const handleCustomMotoSave = async () => {
+    const { name, image } = customMotoFormData
+    
+    if (!name.trim()) {
+      setCustomMotoFormError('El nombre es obligatorio')
+      return
+    }
+    
+    if (!image) {
+      setCustomMotoFormError('Debes seleccionar una imagen')
+      return
+    }
+    
+    setCustomMotoFormError(null)
+    
+    try {
+      const newId = addCustomMotoModel({
+        name: name.trim(),
+        image: customMotoFormData.imagePreview,
+        colorTheme: { primary: '#E8A838', secondary: '#1A1A1A' }
+      })
+      
+      // Select the newly added model
+      await handleMotoChange(newId)
+      
+      // Reset form
+      setCustomMotoFormData({ name: '', image: null, imagePreview: null })
+      setShowCustomMotoForm(false)
+    } catch (error) {
+      setCustomMotoFormError('Error al guardar: ' + error.message)
+    }
+  }
+
+  const handleCustomMotoCancel = () => {
+    // Revoke object URL if exists
+    if (customMotoFormData.imagePreview) {
+      URL.revokeObjectURL(customMotoFormData.imagePreview)
+    }
+    setCustomMotoFormData({ name: '', image: null, imagePreview: null })
+    setCustomMotoFormError(null)
+    setCustomMotoImageError(null)
+    setShowCustomMotoForm(false)
+  }
+
+  const handleRemoveCustomMoto = async (motoId) => {
+    const model = getMotoModel(motoId)
+    if (!model?.isCustom) return
+    
+    const removed = removeCustomMotoModel(motoId)
+    if (removed) {
+      // If we removed the currently selected model, switch to default
+      if (selectedMoto === motoId) {
+        const defaultModel = getDefaultMotoModel()
+        await handleMotoChange(defaultModel.id)
+      }
+    }
+  }
+
   const loadBackupsList = useCallback(async () => {
     if (!fsHasFolder) return
     setLoadingBackups(true)
@@ -827,8 +959,8 @@ export const Settings = () => {
   const handleLoadBackup = async (handle) => { await loadBackup(handle); await loadBackupsList() }
   const handleDownloadDB = () => { downloadDB('MotoAtlas26-backup-' + new Date().toISOString().split('T')[0] + '.json') }
 
-  const motoModels = Object.values(MOTO_MODELS)
-  const selectedMotoModel = MOTO_MODELS[selectedMoto] || getDefaultMotoModel()
+  const motoModels = getMotoModelsArray()
+  const selectedMotoModel = getMotoModel(selectedMoto) || getDefaultMotoModel()
 
   const renderAppearanceTab = () => {
     const selectedTheme = availableThemes.find(t => t.id === selectedThemeId) || availableThemes[0]
@@ -908,12 +1040,135 @@ export const Settings = () => {
           className="appearance-card"
         >
           <div className="appearance-card-selector">
-            <select value={selectedMoto} onChange={(e) => handleMotoChange(e.target.value)} className="form-select" style={{ width: '100%' }}>
-              {motoModels.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            <div className="moto-selector-row">
+              <select value={selectedMoto} onChange={(e) => handleMotoChange(e.target.value)} className="form-select" style={{ flex: 1 }}>
+                {motoModels.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+              <button
+                type="button"
+                className="btn btn-icon btn-add-moto"
+                onClick={() => setShowCustomMotoForm(true)}
+                title="Añadir foto de moto"
+                aria-label="Añadir modelo de moto personalizado"
+              >
+                <PlusIcon size={20} />
+              </button>
+            </div>
           </div>
+          
+          {/* Custom Moto Form */}
+          {showCustomMotoForm && (
+            <div className="custom-moto-form">
+              <div className="custom-moto-form-header">
+                <h4>Añadir modelo de moto personalizado</h4>
+                <button
+                  type="button"
+                  className="btn btn-icon btn-close-form"
+                  onClick={handleCustomMotoCancel}
+                  aria-label="Cancelar"
+                >
+                  <XIcon size={20} />
+                </button>
+              </div>
+              
+              <div className="custom-moto-form-fields">
+                <div className="form-group">
+                  <label htmlFor="customMotoName">Nombre del modelo</label>
+                  <input
+                    type="text"
+                    id="customMotoName"
+                    placeholder="Ej. CFMOTO 800MT-X Touring"
+                    value={customMotoFormData.name}
+                    onChange={(e) => setCustomMotoFormData(prev => ({ ...prev, name: e.target.value }))}
+                    className="form-input"
+                  />
+                </div>
+                
+                <div className="form-group">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={removeBgEnabled}
+                      onChange={(e) => setRemoveBgEnabled(e.target.checked)}
+                    />{' '}
+                    Quitar fondo automáticamente (IA en local)
+                  </label>
+                </div>
+                {processingBg && (
+                  <p className="form-info">Eliminando fondo... (la primera vez descarga el modelo IA, tarda unos segundos)</p>
+                )}
+                <div className="form-group">
+                  <label htmlFor="customMotoImage">Imagen de la moto</label>
+                  <input
+                    type="file"
+                    id="customMotoImage"
+                    accept="image/png,image/webp,image/jpeg"
+                    onChange={handleCustomMotoImageChange}
+                    className="form-input"
+                    style={{ display: 'none' }}
+                    ref={(el) => { if (el) el.click() }}
+                  />
+                  <div className="image-upload-area" onClick={() => document.getElementById('customMotoImage')?.click()}>
+                    {customMotoFormData.imagePreview ? (
+                      <div className="image-preview">
+                        <img src={customMotoFormData.imagePreview} alt="Vista previa" />
+                        <button
+                          type="button"
+                          className="btn btn-icon btn-remove-image"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (customMotoFormData.imagePreview) {
+                              URL.revokeObjectURL(customMotoFormData.imagePreview)
+                            }
+                            setCustomMotoFormData(prev => ({ ...prev, image: null, imagePreview: null }))
+                          }}
+                          aria-label="Eliminar imagen"
+                        >
+                          <XIcon size={16} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="image-upload-placeholder">
+                        <span>Haz clic o arrastra una imagen</span>
+                        <small>PNG, WebP o JPEG · Máx. 5 MB</small>
+                      </div>
+                    )}
+                  </div>
+                  {customMotoImageError && <p className="form-error">{customMotoImageError}</p>}
+                </div>
+                
+                <div className="form-info">
+                  <span className="info-icon">ℹ️</span>
+                  <span>Tamaño ideal: 612 × 408 px (proporción 3:2) · Se recorta el fondo y se guarda automáticamente en formato .webp transparente.</span>
+                </div>
+                
+                {customMotoFormError && <p className="form-error">{customMotoFormError}</p>}
+              </div>
+              
+              <div className="custom-moto-form-actions">
+                <button type="button" className="btn btn-secondary" onClick={handleCustomMotoCancel}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn btn-primary" onClick={handleCustomMotoSave}>
+                  Guardar
+                </button>
+              </div>
+            </div>
+          )}
+          
           <div className="appearance-card-preview moto-preview">
             <img src={selectedMotoModel?.fallbackImage} alt="Moto" />
+            {selectedMotoModel?.isCustom && (
+              <button
+                type="button"
+                className="btn btn-icon btn-remove-moto"
+                onClick={() => handleRemoveCustomMoto(selectedMoto)}
+                title="Eliminar modelo personalizado"
+                aria-label="Eliminar modelo personalizado"
+              >
+                <TrashIcon size={16} />
+              </button>
+            )}
           </div>
         </SettingCard>
 

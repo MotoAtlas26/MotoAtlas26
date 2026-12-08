@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useDatabase } from '../../hooks/useDatabase'
 import { MotoAtlas26Logo } from '../shared'
 import { GoogleDriveSyncCard } from '../shared'
-import { MOTO_MODELS, getDefaultMotoModel } from '../../constants/motoModels'
+import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel } from '../../constants/motoModels'
 
 // Importación directa de assets (Vite los hashea y garantiza disponibilidad en dist/assets/)
 import cfmoto800Img from '../../assets/motos/800MT-X.webp'
@@ -45,6 +45,13 @@ export const Home = () => {
       return
     }
 
+    // Check for custom model first (has fallbackImage with data URL)
+    const motoModel = getMotoModel(selectedMoto)
+    if (motoModel?.fallbackImage) {
+      setMotoImage(motoModel.fallbackImage)
+      return
+    }
+
     // Fallback a assets empaquetados
     const fallback = FALLBACK_IMAGES[selectedMoto]
     if (fallback) {
@@ -57,14 +64,19 @@ export const Home = () => {
   // Manejar error de carga de imagen
   const handleImageError = () => {
     setImageError(true)
-    const fallback = FALLBACK_IMAGES[selectedMoto]
-    if (fallback && motoImage !== fallback) {
-      setMotoImage(fallback)
+    const motoModel = getMotoModel(selectedMoto)
+    if (motoModel?.fallbackImage && motoImage !== motoModel.fallbackImage) {
+      setMotoImage(motoModel.fallbackImage)
+    } else {
+      const fallback = FALLBACK_IMAGES[selectedMoto]
+      if (fallback && motoImage !== fallback) {
+        setMotoImage(fallback)
+      }
     }
   }
 
   const currentMoto = selectedMoto ? motos.find((m) => String(m.id) === String(selectedMoto)) : null
-  const motoName = currentMoto ? `${currentMoto.brand} ${currentMoto.model}` : 'Mi Moto'
+  const motoName = currentMoto ? `${currentMoto.brand} ${currentMoto.model}` : (getMotoModel(selectedMoto)?.name || 'Mi Moto')
   const motoBrand = currentMoto?.brand || ''
 
   return (
