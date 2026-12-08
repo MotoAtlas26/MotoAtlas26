@@ -23,14 +23,14 @@ export const DocumentacionForm = ({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
         <div>
           <label className="form-label">Moto *</label>
-          <select value={formData.motoId || ''} onChange={e => setFormData(prev => ({ ...prev, motoId: e.target.value }))} className="form-input" required>
+          <select value={formData.motoId || ''} onChange={e => setFormData(prev => ({ ...prev, motoId: e.target.value }))} className="form-select" required>
             <option value="">Selecciona una moto</option>
             {sortedMotos.map(m => <option key={m.id} value={m.id}>{formatMotoName(m)}</option>)}
           </select>
         </div>
         <div>
           <label className="form-label">Tipo de documento *</label>
-          <select value={formData.docType || ''} onChange={e => setFormData(prev => ({ ...prev, docType: e.target.value }))} className="form-input" required>
+          <select value={formData.docType || ''} onChange={e => setFormData(prev => ({ ...prev, docType: e.target.value }))} className="form-select" required>
             <option value="">Selecciona un tipo</option>
             {sortedDocumentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>

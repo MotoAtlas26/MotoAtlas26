@@ -172,7 +172,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
             onChange={(e) => setMotoId(e.target.value)}
             required
             disabled={motos.length === 0}
-            style={inputStyle}
+            className="form-select"
           >
             {motos.length === 0 ? (
               <option value="">No hay motos registradas — ve a Configuración → Listados</option>
@@ -199,7 +199,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
           <select
             value={manualType}
             onChange={(e) => setManualType(e.target.value)}
-            style={inputStyle}
+            className="form-select"
           >
             <option value="diy">Guía de Mantenimiento en Casa (DIY)</option>
             <option value="owner">Manual Oficial del Propietario</option>
@@ -224,7 +224,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            style={inputStyle}
+            className="form-select"
           >
             <option value="">Selecciona una categoría</option>
             {sortedCategories.map((cat) => (
