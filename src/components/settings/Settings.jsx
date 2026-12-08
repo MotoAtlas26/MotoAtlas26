@@ -901,66 +901,64 @@ export const Settings = () => {
       </div>
       
       <div className="settings-grid">
-        <div className="appearance-card unified-appearance-card">
-          <div className="appearance-card-header">
-            <span className="appearance-card-icon">🎨</span>
-            <h3 className="appearance-card-title">Personalización</h3>
+        <SettingCard
+          icon="🏍️"
+          title="Modelo de Moto"
+          description="Selecciona tu motocicleta para personalizar la información."
+          className="appearance-card"
+        >
+          <div className="appearance-card-selector">
+            <select value={selectedMoto} onChange={(e) => handleMotoChange(e.target.value)} className="form-select" style={{ width: '100%' }}>
+              {motoModels.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
           </div>
-          <p className="appearance-card-description">Selecciona tu motocicleta y el tema de colores principal de la aplicación.</p>
+          <div className="appearance-card-preview moto-preview">
+            <img src={selectedMotoModel?.fallbackImage} alt="Moto" />
+          </div>
+        </SettingCard>
 
-          <div className="appearance-card-content">
-            <div className="appearance-card-column">
-              <div className="appearance-card-selector">
-                <select value={selectedMoto} onChange={(e) => handleMotoChange(e.target.value)} className="form-select">
-                  {motoModels.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
+        <SettingCard
+          icon="🎨"
+          title="Tema de Colores"
+          description="Selecciona la paleta de colores principal de la aplicación (incluye temas personalizados)"
+          className="appearance-card"
+        >
+          <div className="appearance-card-selector">
+            <ThemeSelect
+              options={[
+                { label: 'Original', options: originalTheme ? [{ value: originalTheme.id, label: originalTheme.name, swatches: originalTheme.swatches }] : [] },
+                { label: 'Personalizados', options: customThemesList.map(t => ({ value: t.id, label: t.name, swatches: t.swatches })) },
+                { label: 'Marcas', options: brandThemes.map(t => ({ value: t.id, label: t.name, swatches: t.swatches })) }
+              ]}
+              value={selectedThemeId}
+              onChange={handleThemeChange}
+            />
+          </div>
+          <div className="appearance-card-preview theme-preview">
+            <div className="theme-swatch-row">
+              <div className="theme-swatch-item">
+                <span className="theme-swatch-label">Principal</span>
+                <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[0] || '#D2B474' }} />
+                <span className="theme-swatch-hex">{selectedTheme.swatches?.[0] || '#D2B474'}</span>
               </div>
-              <div className="appearance-card-preview moto-preview">
-                <img src={selectedMotoModel?.fallbackImage} alt="Moto" />
+              <div className="theme-swatch-item">
+                <span className="theme-swatch-label">Secundario</span>
+                <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[1] || '#0D0D0F' }} />
+                <span className="theme-swatch-hex">{selectedTheme.swatches?.[1] || '#0D0D0F'}</span>
+              </div>
+              <div className="theme-swatch-item">
+                <span className="theme-swatch-label">Terciario</span>
+                <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[2] || '#D96B27' }} />
+                <span className="theme-swatch-hex">{selectedTheme.swatches?.[2] || '#D96B27'}</span>
               </div>
             </div>
-
-            <div className="appearance-card-divider" />
-
-            <div className="appearance-card-column">
-              <div className="appearance-card-selector">
-                <ThemeSelect
-                  options={[
-                    { label: 'Original', options: originalTheme ? [{ value: originalTheme.id, label: originalTheme.name, swatches: originalTheme.swatches }] : [] },
-                    { label: 'Personalizados', options: customThemesList.map(t => ({ value: t.id, label: t.name, swatches: t.swatches })) },
-                    { label: 'Marcas', options: brandThemes.map(t => ({ value: t.id, label: t.name, swatches: t.swatches })) }
-                  ]}
-                  value={selectedThemeId}
-                  onChange={handleThemeChange}
-                />
-              </div>
-              <div className="appearance-card-preview theme-preview">
-                <div className="theme-swatch-row">
-                  <div className="theme-swatch-item">
-                    <span className="theme-swatch-label">Principal</span>
-                    <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[0] || '#D2B474' }} />
-                    <span className="theme-swatch-hex">{selectedTheme.swatches?.[0] || '#D2B474'}</span>
-                  </div>
-                  <div className="theme-swatch-item">
-                    <span className="theme-swatch-label">Secundario</span>
-                    <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[1] || '#0D0D0F' }} />
-                    <span className="theme-swatch-hex">{selectedTheme.swatches?.[1] || '#0D0D0F'}</span>
-                  </div>
-                  <div className="theme-swatch-item">
-                    <span className="theme-swatch-label">Terciario</span>
-                    <span className="theme-swatch-color" style={{ backgroundColor: selectedTheme.swatches?.[2] || '#D96B27' }} />
-                    <span className="theme-swatch-hex">{selectedTheme.swatches?.[2] || '#D96B27'}</span>
-                  </div>
-                </div>
-                <div className="theme-card-footer" style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
-                  <button className="btn btn-accept-theme" onClick={handleAcceptTheme}>
-                    Aceptar
-                  </button>
-                </div>
-              </div>
+            <div className="theme-card-footer" style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
+              <button className="btn btn-accept-theme" onClick={handleAcceptTheme}>
+                Aceptar
+              </button>
             </div>
           </div>
-        </div>
+        </SettingCard>
       </div>
     </section>
   )
