@@ -5,6 +5,7 @@
 import React from 'react'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
 import { EmptyState } from '../../../components/shared'
+import { formatMotoName } from '../../../utils/formatters'
 
 export const MantenimientoList = ({
   maintenances,
@@ -59,7 +60,7 @@ export const MantenimientoList = ({
             >
               <option value="all">Todas las motos</option>
               {motos.map(m => (
-                <option key={m.id} value={m.id}>{m.name}</option>
+                <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
               ))}
             </select>
           </div>

@@ -35,9 +35,13 @@ export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
   // Filtro de moto - ordenado alfabéticamente en español
   const sortedMotos = useMemo(() => {
     return [...motosList].sort((a, b) => {
-      const nameA = [a.brand || a.marca, a.model || a.modelo].filter(Boolean).join(' ') + (a.plate || a.matricula ? ` (${a.plate || a.matricula})` : '')
-      const nameB = [b.brand || b.marca, b.model || b.modelo].filter(Boolean).join(' ') + (b.plate || b.matricula ? ` (${b.plate || b.matricula})` : '')
-      return nameA.localeCompare(nameB, 'es')
+      const nameA = [a.brand || a.marca || a.name || a.nombre, a.model || a.modelo].filter(Boolean).join(' ')
+      const plateA = a.plate || a.matricula
+      const labelA = plateA ? `${nameA} (${plateA})` : nameA
+      const nameB = [b.brand || b.marca || b.name || b.nombre, b.model || b.modelo].filter(Boolean).join(' ')
+      const plateB = b.plate || b.matricula
+      const labelB = plateB ? `${nameB} (${plateB})` : nameB
+      return labelA.localeCompare(labelB, 'es')
     })
   }, [motosList])
 
