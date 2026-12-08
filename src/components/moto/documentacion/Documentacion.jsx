@@ -292,6 +292,22 @@ export const Documentacion = () => {
         }
       />
 
+      {/* Add/Edit Form Card - Inline below header */}
+      {showForm && (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <DocumentacionForm
+            formData={formData}
+            setFormData={setFormData}
+            documentTypes={documentTypes}
+            motos={motos}
+            editingDoc={editingDoc}
+            saving={saving}
+            onSubmit={handleSubmit}
+            onCancel={resetForm}
+          />
+        </div>
+      )}
+
       {/* Quick Access Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
         {/* Roadside Assistance */}
@@ -381,22 +397,6 @@ export const Documentacion = () => {
           </select>
         </div>
       </div>
-
-      {/* Add/Edit Form Card */}
-      {showForm && (
-        <div className="card" style={{ marginBottom: '1.5rem' }}>
-          <DocumentacionForm
-            formData={formData}
-            setFormData={setFormData}
-            documentTypes={documentTypes}
-            motos={motos}
-            editingDoc={editingDoc}
-            saving={saving}
-            onSubmit={handleSubmit}
-            onCancel={resetForm}
-          />
-        </div>
-      )}
 
       {/* Document Viewer Modal */}
       <Modal isOpen={!!viewerDoc} onClose={closeViewer} title={viewerDoc?.title || 'Ver Documento'} size="xl">
