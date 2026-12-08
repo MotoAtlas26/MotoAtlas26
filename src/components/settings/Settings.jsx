@@ -1106,7 +1106,6 @@ export const Settings = () => {
                     onChange={handleCustomMotoImageChange}
                     className="form-input"
                     style={{ display: 'none' }}
-                    ref={(el) => { if (el) el.click() }}
                   />
                   <div className="image-upload-area" onClick={() => document.getElementById('customMotoImage')?.click()}>
                     {customMotoFormData.imagePreview ? (
