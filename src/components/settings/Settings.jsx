@@ -8,6 +8,7 @@ import CatalogDetailView from './CatalogDetailView'
 import { formatBackupName } from '../../utils/formatters'
 
 import { getThemesList, THEMES } from '../../constants/themes'
+import { MOTO_MODELS, getDefaultMotoModel } from '../../constants/motoModels'
 import { applyThemeToDocument, validateActiveTheme, refreshActiveCustomTheme, getSavedTheme } from '../../utils/themeEngine'
 import { TrashIcon, DownloadIcon, UploadIcon, FolderIcon, RefreshCwIcon, EditIcon, WrenchIcon, UserIcon, CheckCircleIcon, MotoIcon, PaletteIcon, PlusIcon, ChevronLeftIcon, CircleIcon, ShieldIcon, ChevronRightIcon, CloudOffIcon, CloudIcon } from '../shared/Icons'
 
@@ -814,7 +815,7 @@ export const Settings = () => {
   const handleDownloadDB = () => { downloadDB('MotoAtlas26-backup-' + new Date().toISOString().split('T')[0] + '.json') }
 
   const motoModels = motorcycles
-  const selectedMotoModel = motorcycles.find((m) => String(m.id) === String(selectedMoto))
+  const selectedMotoModel = motorcycles.find((m) => String(m.id) === String(selectedMoto)) || MOTO_MODELS[selectedMoto] || getDefaultMotoModel()
 
   const renderAppearanceTab = () => {
     const selectedTheme = availableThemes.find(t => t.id === selectedThemeId) || availableThemes[0]
@@ -899,7 +900,7 @@ export const Settings = () => {
             </select>
           </div>
           <div className="appearance-card-preview moto-preview">
-            <img src={selectedMotoModel.fallbackImage} alt="Moto" />
+            <img src={selectedMotoModel?.fallbackImage} alt="Moto" />
           </div>
         </SettingCard>
 
