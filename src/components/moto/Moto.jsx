@@ -54,28 +54,6 @@ export const Moto = () => {
     <div>
       <header className="moto-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <h1 className="moto-title" style={{ fontSize: '2rem', fontWeight: 700, margin: 0 }}>Mi Garaje</h1>
-        {motos.length > 0 && (
-          <select 
-            className="moto-selector"
-            value={selectedMoto || ''}
-            onChange={(e) => saveSetting('selectedMoto', e.target.value)}
-            style={{ 
-              backgroundColor: 'var(--color-card, #181a20)',
-              color: 'var(--color-primary)',
-              border: '1px solid var(--color-card-border)',
-              borderRadius: '10px',
-              padding: '0.5rem 0.9rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              maxWidth: '100%',
-              flexShrink: 0
-            }}
-          >
-            {motos.map(m => (
-              <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
-            ))}
-          </select>
-        )}
       </header>
 
       {motos.length === 0 && (
