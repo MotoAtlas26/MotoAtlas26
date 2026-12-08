@@ -173,12 +173,14 @@ export const FacturaForm = ({
   }, [selectedMotoId, workshopId, date, odometerKm, invoiceNumber, notes, file, onSave, items, totalAmount])
 
   // ===== EFECTOS (useEffect) =====
-  // Fallback: cargar motos si la prop llega vacía
+  // Cargar motos reales al montar o si cambian
   useEffect(() => {
-    if (motos.length === 0) {
-      getMotorcycles().then(data => setMotos(data || []))
+    const loadMotos = async () => {
+      const data = await getMotorcycles()
+      setMotos(data || [])
     }
-  }, [motos.length, getMotorcycles])
+    loadMotos()
+  }, [getMotorcycles])
 
   // Fallback: cargar talleres si la prop llega vacía
   useEffect(() => {

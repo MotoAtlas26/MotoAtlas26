@@ -35,7 +35,7 @@ export const FormFields = ({
           <option value="">-- Selecciona una moto --</option>
           {motos.map((m) => (
             <option key={m.id} value={m.id}>
-              {formatMotoName(m)}
+              {[m.brand || m.marca, m.model || m.modelo].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')}
             </option>
           ))}
         </select>
