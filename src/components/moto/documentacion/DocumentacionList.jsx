@@ -37,7 +37,7 @@ export const DocumentacionList = ({
         <FileIcon size={48} style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-3)' }} />
         <h3 style={{ margin: '0 0 var(--space-2)', color: 'var(--color-text-primary)' }}>Sin documentos</h3>
         <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)' }}>
-          {filterMotoId ? 'Esta moto no tiene documentos registrados.' : 'No hay documentos que coincidan con los filtros.'}
+          {filterMotoId && filterMotoId !== 'all' ? 'Esta moto no tiene documentos registrados.' : 'No hay documentos que coincidan con los filtros.'}
         </p>
         <button className="btn btn-primary" onClick={onEdit}>
           <UploadIcon size={18} style={{ marginRight: 'var(--space-1)' }} /> Añadir primer documento

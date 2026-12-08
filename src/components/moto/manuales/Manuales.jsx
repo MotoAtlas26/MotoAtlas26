@@ -47,7 +47,7 @@ export default function Manuales({ selectedMoto = null }) {
 
   const [motos, setMotos] = useState([]);
   const [manuals, setManuals] = useState([]);
-  const [activeMotoId, setActiveMotoId] = useState('');
+  const [activeMotoId, setActiveMotoId] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('Todas');
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -61,8 +61,8 @@ export default function Manuales({ selectedMoto = null }) {
     setManuals(manualsList || []);
     if (selectedMoto?.id) {
       setActiveMotoId(String(selectedMoto.id));
-    } else if (motosList?.length > 0 && !activeMotoId) {
-      setActiveMotoId(String(motosList[0].id));
+    } else if (!activeMotoId || activeMotoId === '') {
+      setActiveMotoId('all');
     }
   }, [getMotorcycles, getAllManuals, selectedMoto, activeMotoId]);
 
@@ -100,7 +100,7 @@ export default function Manuales({ selectedMoto = null }) {
     )
   }
 
-  const motoManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
+  const motoManuals = manuals.filter((m) => activeMotoId === 'all' || !activeMotoId || String(m.motoId) === String(activeMotoId));
   const ownerManual = motoManuals.find((m) => m.manualType === 'owner');
   const workshopManual = motoManuals.find((m) => m.manualType === 'workshop');
 
@@ -224,6 +224,7 @@ export default function Manuales({ selectedMoto = null }) {
             onChange={(e) => setActiveMotoId(e.target.value)}
             style={inputStyle}
           >
+            <option value="all">Todas las motos</option>
             {motos.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}

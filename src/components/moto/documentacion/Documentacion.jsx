@@ -82,7 +82,7 @@ export const Documentacion = () => {
   const [documentTypes, setDocumentTypes] = useState([])
   const [loadingDocTypes, setLoadingDocTypes] = useState(true)
   const [motos, setMotos] = useState([])
-  const [filterMotoId, setFilterMotoId] = useState(selectedMoto || '')
+  const [filterMotoId, setFilterMotoId] = useState('all')
   const [filterType, setFilterType] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingDoc, setEditingDoc] = useState(null)
@@ -110,7 +110,7 @@ export const Documentacion = () => {
   // Load documents
   const loadDocuments = useCallback(async () => {
     let docs = []
-    if (filterMotoId) {
+    if (filterMotoId && filterMotoId !== 'all') {
       docs = await getMotoDocumentsByMoto(filterMotoId)
     } else {
       docs = await getAllMotoDocuments()
@@ -364,7 +364,7 @@ export const Documentacion = () => {
             className="form-select"
             style={{ minWidth: '180px' }}
           >
-            <option value="">Todas las motos</option>
+            <option value="all">Todas las motos</option>
             {sortedMotos.map(m => <option key={m.id} value={m.id}>{formatMotoName(m)}</option>)}
           </select>
         </div>
