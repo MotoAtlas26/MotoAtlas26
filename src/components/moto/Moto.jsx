@@ -66,7 +66,9 @@ export const Moto = () => {
               borderRadius: '10px',
               padding: '0.5rem 0.9rem',
               fontWeight: 600,
-              cursor: 'pointer'
+              cursor: 'pointer',
+              maxWidth: '100%',
+              flexShrink: 0
             }}
           >
             {motos.map(m => (

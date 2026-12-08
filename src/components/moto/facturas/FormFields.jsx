@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { db } from '../../../services/db'
 import { sortAlphabetically } from '../../../utils/sort'
+import { formatMotoName } from '../../../utils/formatters'
 
 export const FormFields = ({
   selectedMotoId,
@@ -25,16 +26,11 @@ export const FormFields = ({
     const loadMotos = async () => {
       const list = await db.motorcycles.toArray()
       setMotosList(list)
-      if (list.length > 0 && !selectedMotoId) {
-        setSelectedMotoId(list[0].id)
-      }
     }
     loadMotos()
-  }, [selectedMotoId, setSelectedMotoId])
+  }, [])
 
-  const sortedMotos = sortAlphabetically(motosList, (m) => 
-    [m.brand || m.marca, m.model || m.modelo, m.name || m.nombre].filter(Boolean).join(' ')
-  )
+  const sortedMotos = sortAlphabetically(motosList, formatMotoName)
   const sortedWorkshops = sortAlphabetically(workshops, (w) => w.name)
 
   return (
@@ -51,10 +47,10 @@ export const FormFields = ({
           onChange={(e) => setSelectedMotoId(e.target.value)}
           className="form-select"
         >
-          <option value="">-- Selecciona una moto --</option>
+          <option value="">Selecciona una moto</option>
           {sortedMotos.map((m) => (
             <option key={m.id} value={m.id}>
-              {[m.brand || m.marca, m.model || m.modelo, m.name || m.nombre].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')}
+              {formatMotoName(m)}
             </option>
           ))}
         </select>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrashIcon, PlusIcon, UploadIcon } from '../../shared/Icons';
+import { sortAlphabetically } from '../../../utils/sort'
+import { formatMotoName } from '../../../utils/formatters'
 
 const CATEGORIES = [
   'Aceite y filtros',
@@ -11,6 +13,8 @@ const CATEGORIES = [
   'Electricidad',
   'General',
 ];
+
+const sortedCategories = sortAlphabetically(CATEGORIES, (c) => c)
 
 const createEmptySpec = () => ({
   id: Date.now() + Math.random(),
@@ -52,7 +56,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
 
   useEffect(() => {
     if (initialData) {
-      setMotoId(initialData.motoId || (motos[0]?.id ?? ''));
+      setMotoId(initialData.motoId || '');
       setManualType(initialData.manualType || defaultType);
       setTitle(initialData.title || '');
       setCategory(initialData.category || 'General');
@@ -81,7 +85,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
       setFileData(initialData.fileData || '');
       setNotes(initialData.notes || '');
     } else {
-      setMotoId(motos[0]?.id ?? '');
+      setMotoId('');
       setManualType(defaultType);
       setSpecs([createEmptySpec()]);
     }
@@ -152,6 +156,8 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
     }
   };
 
+  const sortedMotos = sortAlphabetically(motos, formatMotoName)
+
   return (
     <form onSubmit={handleSubmit} className="card" style={{ marginBottom: '1.5rem' }}>
       <h3 style={{ marginBottom: '1rem', color: 'var(--color-text-primary)' }}>
@@ -172,10 +178,10 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
               <option value="">No hay motos registradas — ve a Configuración → Listados</option>
             ) : (
               <>
-                <option value="">Selecciona una moto...</option>
-                {motos.map((m) => (
+                <option value="">Selecciona una moto</option>
+                {sortedMotos.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}
+                    {formatMotoName(m)}
                   </option>
                 ))}
               </>
@@ -220,7 +226,8 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
             onChange={(e) => setCategory(e.target.value)}
             style={inputStyle}
           >
-            {CATEGORIES.map((cat) => (
+            <option value="">Selecciona una categoría</option>
+            {sortedCategories.map((cat) => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>

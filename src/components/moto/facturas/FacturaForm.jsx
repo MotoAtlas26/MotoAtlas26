@@ -7,6 +7,8 @@ import { UploadZone } from './UploadZone'
 import { ParsedDataPreview } from './ParsedDataPreview'
 import { FormFields } from './FormFields'
 import { TrashIcon } from '../../shared/Icons'
+import { sortAlphabetically } from '../../../utils/sort'
+import { formatMotoName } from '../../../utils/formatters'
 const { parseInvoiceFile } = invoiceParser
 
 export const FacturaForm = ({
@@ -35,8 +37,8 @@ export const FacturaForm = ({
   const [itemsManual, setItemsManual] = useState([])
   const [isSaving, setIsSaving] = useState(false)
   const [validationError, setValidationError] = useState('')
-  // Local state for moto selection, initialized from prop
-  const [selectedMotoId, setSelectedMotoId] = useState(initialSelectedMotoId || initialData.motoId || '')
+  // Local state for moto selection, initialized from prop (empty for new records, motoId for edit)
+  const [selectedMotoId, setSelectedMotoId] = useState(initialData?.motoId || '')
 
   // Unified items array: combines parsed items + manual items
   const [items, setItems] = useState(() => {
@@ -189,20 +191,7 @@ export const FacturaForm = ({
     }
   }, [workshops.length])
 
-  // Auto-seleccionar moto activa o la primera si solo hay una
-  useEffect(() => {
-    if (motos.length > 0 && !selectedMotoId) {
-      // Si hay una moto preseleccionada en initialData, usarla
-      if (initialData.motoId) {
-        setSelectedMotoId(initialData.motoId)
-      } else if (initialSelectedMotoId) {
-        setSelectedMotoId(initialSelectedMotoId)
-      } else if (motos.length === 1) {
-        // Si solo hay una moto, seleccionarla automáticamente
-        setSelectedMotoId(motos[0].id)
-      }
-    }
-  }, [motos, selectedMotoId, initialSelectedMotoId, initialData.motoId])
+  
 
   // Reset form when initialData changes (for edit mode)
   useEffect(() => {
@@ -235,6 +224,10 @@ export const FacturaForm = ({
     }
   }, [initialData])
 
+  // ===== SORTED LISTS =====
+  const sortedMotos = sortAlphabetically(motos, formatMotoName)
+  const sortedWorkshops = sortAlphabetically(workshops, (w) => w.name)
+
   // ===== RENDER =====
   return (
     <div className="invoice-form">
@@ -263,8 +256,8 @@ export const FacturaForm = ({
         setInvoiceNumber={setInvoiceNumber}
         notes={notes}
         setNotes={setNotes}
-        motos={motos}
-        workshops={workshops}
+        motos={sortedMotos}
+        workshops={sortedWorkshops}
         disabled={open && !initialData.id}
       />
 

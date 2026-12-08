@@ -1,6 +1,8 @@
 import React from 'react'
 import { formatFileSize } from '../../../utils/formatters'
 import { UploadIcon, ShieldIcon, FileIcon } from '../../shared/Icons'
+import { sortAlphabetically } from '../../../utils/sort'
+import { formatMotoName } from '../../../utils/formatters'
 
 export const DocumentacionForm = ({
   formData,
@@ -13,20 +15,24 @@ export const DocumentacionForm = ({
   onCancel
 }) => {
   const selectedDocType = documentTypes.find(t => t.code === formData.docType)
+  const sortedMotos = sortAlphabetically(motos, formatMotoName)
+  const sortedDocumentTypes = sortAlphabetically(documentTypes, (t) => t.name)
 
   return (
     <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
         <div>
           <label className="form-label">Moto *</label>
-          <select value={formData.motoId} onChange={e => setFormData(prev => ({ ...prev, motoId: e.target.value }))} className="form-input" required>
-            {motos.map(m => <option key={m.id} value={m.id}>{m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}</option>)}
+          <select value={formData.motoId || ''} onChange={e => setFormData(prev => ({ ...prev, motoId: e.target.value }))} className="form-input" required>
+            <option value="">Selecciona una moto</option>
+            {sortedMotos.map(m => <option key={m.id} value={m.id}>{formatMotoName(m)}</option>)}
           </select>
         </div>
         <div>
           <label className="form-label">Tipo de documento *</label>
-          <select value={formData.docType} onChange={e => setFormData(prev => ({ ...prev, docType: e.target.value }))} className="form-input" required>
-            {documentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
+          <select value={formData.docType || ''} onChange={e => setFormData(prev => ({ ...prev, docType: e.target.value }))} className="form-input" required>
+            <option value="">Selecciona un tipo</option>
+            {sortedDocumentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
         </div>
       </div>
