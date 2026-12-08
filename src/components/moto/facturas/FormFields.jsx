@@ -1,4 +1,5 @@
-import { formatMotoName } from '../../../utils/formatters'
+import { useState, useEffect } from 'react'
+import { db } from '../../../services/db'
 
 export const FormFields = ({
   selectedMotoId,
@@ -13,10 +14,23 @@ export const FormFields = ({
   setInvoiceNumber,
   notes,
   setNotes,
-  motos,
+  motos: motosProp,
   workshops,
   disabled = false
 }) => {
+  const [motosList, setMotosList] = useState(motosProp || [])
+
+  useEffect(() => {
+    const loadMotos = async () => {
+      const list = await db.motos.toArray()
+      setMotosList(list)
+      if (list.length > 0 && !selectedMotoId) {
+        setSelectedMotoId(list[0].id)
+      }
+    }
+    loadMotos()
+  }, [selectedMotoId, setSelectedMotoId])
+
   return (
     <div className="form-grid" style={{
       display: 'grid',
@@ -31,11 +45,12 @@ export const FormFields = ({
           onChange={(e) => setSelectedMotoId(e.target.value)}
           disabled={disabled}
           className="form-select"
+          style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
           <option value="">-- Selecciona una moto --</option>
-          {motos.map((m) => (
+          {motosList.map((m) => (
             <option key={m.id} value={m.id}>
-              {[m.brand || m.marca, m.model || m.modelo].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')}
+              {[m.brand || m.marca, m.model || m.modelo, m.name || m.nombre].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')}
             </option>
           ))}
         </select>
