@@ -378,7 +378,7 @@ export const Documentacion = () => {
             value={filterMotoId}
             onChange={e => setFilterMotoId(e.target.value)}
             className="form-select"
-            style={{ minWidth: '180px' }}
+            style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
           >
             <option value="all">Todas las motos</option>
             {sortedMotos.map(m => <option key={m.id} value={m.id}>{formatMotoName(m)}</option>)}
@@ -390,7 +390,7 @@ export const Documentacion = () => {
             value={filterType}
             onChange={e => setFilterType(e.target.value)}
             className="form-select"
-            style={{ minWidth: '180px' }}
+            style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
           >
             <option value="">Todos los tipos</option>
             {sortedDocumentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}

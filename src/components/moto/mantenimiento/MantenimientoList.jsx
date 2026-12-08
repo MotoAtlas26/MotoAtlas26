@@ -44,7 +44,7 @@ export const MantenimientoList = ({
               value={filters.category}
               onChange={(e) => onFilterChange({ ...filters, category: e.target.value })}
               className="form-select form-select-sm"
-              style={{ width: '180px' }}
+              style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
             >
               <option value="all">Todas las categorías</option>
               {MAINTENANCE_CATEGORIES.map(c => (
@@ -55,7 +55,7 @@ export const MantenimientoList = ({
               value={filters.moto}
               onChange={(e) => onFilterChange({ ...filters, moto: e.target.value })}
               className="form-select form-select-sm"
-              style={{ width: '180px' }}
+              style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
             >
               <option value="all">Todas las motos</option>
               {motos.map(m => (

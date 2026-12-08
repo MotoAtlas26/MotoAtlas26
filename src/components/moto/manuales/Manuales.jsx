@@ -298,7 +298,7 @@ export default function Manuales({ selectedMoto = null }) {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          style={{ ...inputStyle, width: 'auto', minWidth: '180px' }}
+          style={{ ...inputStyle, width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
         >
           <option value="Todas">Todas las categorías</option>
           <option value="Aceite y filtros">Aceite y filtros</option>

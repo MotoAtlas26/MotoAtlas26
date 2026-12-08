@@ -12,7 +12,7 @@ import { MantenimientoForm } from './MantenimientoForm'
 import { MantenimientoList } from './MantenimientoList'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
 
-export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
+export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
   const { selectedMoto: contextMoto } = useGPX()
   const selectedMoto = propsMoto?.id || contextMoto
   const navigate = useNavigate()
@@ -21,10 +21,10 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
     getMaintenancesByMoto, 
     getAllTires, 
     deleteMaintenanceRecord,
-    getAllMotorcycles
+    getMotorcycles
   } = useDatabase()
   
-  const [motos, setMotos] = useState(propsMotos || [])
+  const [motosList, setMotosList] = useState([])
   const [maintenances, setMaintenances] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -32,14 +32,37 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
   const [tires, setTires] = useState([])
   const [filters, setFilters] = useState({ category: 'all', moto: 'all', workshop: 'all' })
 
-  const loadMotos = useCallback(async () => {
-    const motosData = await getAllMotorcycles()
-    setMotos(motosData || [])
-  }, [getAllMotorcycles])
+  // Filtro de moto - ordenado alfabéticamente en español
+  const sortedMotos = useMemo(() => {
+    return [...motosList].sort((a, b) => {
+      const nameA = [a.brand || a.marca, a.model || a.modelo].filter(Boolean).join(' ') + (a.plate || a.matricula ? ` (${a.plate || a.matricula})` : '')
+      const nameB = [b.brand || b.marca, b.model || b.modelo].filter(Boolean).join(' ') + (b.plate || b.matricula ? ` (${b.plate || b.matricula})` : '')
+      return nameA.localeCompare(nameB, 'es')
+    })
+  }, [motosList])
 
+  // Cargar motos reales del garaje
   useEffect(() => {
-    if (!propsMotos) loadMotos()
-  }, [propsMotos, loadMotos])
+    const loadMotos = async () => {
+      const motosData = await getMotorcycles()
+      setMotosList(motosData || [])
+    }
+    loadMotos()
+  }, [getMotorcycles])
+
+  // Escuchar cambios en la base de datos y sincronización de drive
+  useEffect(() => {
+    const handleDbChanged = async () => {
+      const motosData = await getMotorcycles()
+      setMotosList(motosData || [])
+    }
+    window.addEventListener('db:changed', handleDbChanged)
+    window.addEventListener('motoatlas:drive-synced', handleDbChanged)
+    return () => {
+      window.removeEventListener('db:changed', handleDbChanged)
+      window.removeEventListener('motoatlas:drive-synced', handleDbChanged)
+    }
+  }, [getMotorcycles])
 
   // Cargar historial
   const loadMaintenances = useCallback(async () => {
@@ -62,19 +85,16 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
   }, [getAllTires])
 
   useEffect(() => {
-    loadMotos()
-    if (selectedMoto) {
-      loadMaintenances()
-    }
-  }, [selectedMoto, loadMotos, loadMaintenances])
+    loadMaintenances()
+  }, [selectedMoto, loadMaintenances])
 
   // Cerrar formulario si no hay motos y se estaba editando/creando
   useEffect(() => {
-    if (motos.length === 0 && showForm) {
+    if (motosList.length === 0 && showForm) {
       setShowForm(false)
       setEditingId(null)
     }
-  }, [motos.length, showForm])
+  }, [motosList.length, showForm])
 
   // Guardar mantenimiento
   const handleSave = useCallback(async (formData) => {
@@ -154,7 +174,7 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
   } : null
 
   // Empty state when no motorcycles
-  if (motos.length === 0) {
+  if (motosList.length === 0) {
     return (
       <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
         <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem', display: 'block', margin: '0 auto 1rem' }} />
@@ -179,7 +199,7 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
         title="Bitácora Técnica de Mantenimiento"
         subtitle="Registro de intervenciones y consumibles"
         actions={
-          motos.length > 0 && !showForm && (
+          motosList.length > 0 && !showForm && (
             <button
               type="button"
               className="btn btn-primary"
@@ -198,7 +218,7 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
       {showForm && (
         <div className="card" style={{ marginBottom: '1.5rem' }}>
           <MantenimientoForm
-            motos={motos}
+            motos={motosList}
             workshops={['Mantenimiento propio (DIY)']}
             tires={tires}
             initialData={formInitialData}
@@ -211,13 +231,37 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
       {/* Historial de Mantenimiento */}
       <MantenimientoList
         maintenances={maintenances}
-        motos={motos}
+        motos={motosList}
         onEdit={handleEdit}
         onDelete={handleDelete}
         onCopySetup={copySetup}
         filters={filters}
         onFilterChange={setFilters}
       />
+
+      {/* Filtro de moto - ordenado alfabéticamente en español */}
+      <div className="mt-3">
+        <label htmlFor="filtro-moto" className="form-label small text-secondary mb-1">
+          Filtro de moto
+        </label>
+        <select
+          id="filtro-moto"
+          className="form-select form-select-sm"
+          value={filters.moto}
+          onChange={(e) => setFilters({ ...filters, moto: e.target.value })}
+        >
+          <option value="all">Todas las motos</option>
+          {sortedMotos.map((m) => {
+            const label = [m.brand || m.marca, m.model || m.modelo].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')
+            return (
+              <option key={`${m.id}-${m.plate || m.matricula}`} value={m.id || m.matricula}>
+                {label}
+              </option>
+            )
+          })}
+        </select>
+      </div>
+
     </div>
   )
 }
