@@ -108,6 +108,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
             onChange={handleFieldChange}
             className="form-select form-select-md"
           >
+            <option value="">-- Selecciona taller --</option>
             <option value="Mantenimiento propio (DIY)">Mantenimiento propio (DIY)</option>
             {sortedWorkshops.map(w => (
               <option key={w} value={w}>{w}</option>
@@ -209,7 +210,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
       <div style={{ marginTop: 'var(--space-4)', display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
         <button
           type="button"
-          className="btn btn-ghost"
+          className="btn btn-secondary"
           onClick={onCancel}
         >
           Cancelar

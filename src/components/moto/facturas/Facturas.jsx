@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useGPX } from '../../../context/GPXContext'
 import { useDatabase } from '../../../hooks/useDatabase'
-import { Modal, SectionHeader } from '../../shared'
+import { SectionHeader } from '../../shared'
 import { useNavigate } from 'react-router-dom'
 import { SettingsIcon } from '../../shared/Icons'
 import { FacturaForm } from './FacturaForm'
@@ -23,7 +23,8 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   const [invoices, setInvoices] = useState([])
   const [selectedInvoice, setSelectedInvoice] = useState(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
-  const [openInvoiceForm, setOpenInvoiceForm] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [editingInvoice, setEditingInvoice] = useState(null)
   const [motos, setMotos] = useState(propsMotos || [])
   const [workshops, setWorkshops] = useState([])
 
@@ -64,11 +65,11 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
 
   // Cerrar formulario si no hay motos y se estaba editando/creando
   useEffect(() => {
-    if (motos.length === 0 && openInvoiceForm) {
-      setOpenInvoiceForm(false)
-      setSelectedInvoice(null)
+    if (motos.length === 0 && showForm) {
+      setShowForm(false)
+      setEditingInvoice(null)
     }
-  }, [motos.length, openInvoiceForm])
+  }, [motos.length, showForm])
 
   const handleDeleteInvoice = async (id) => {
     try {
@@ -87,16 +88,23 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
     setSelectedInvoice(invoice)
   }
 
-  const openInvoiceFormModal = useCallback(async (invoiceToEdit = null) => {
+  const handleOpenNewInvoice = useCallback(async () => {
     try {
       await loadMotos()
       await loadWorkshops()
-      if (invoiceToEdit) {
-        setSelectedInvoice(invoiceToEdit)
-      } else {
-        setSelectedInvoice(null)
-      }
-      setOpenInvoiceForm(true)
+      setEditingInvoice(null)
+      setShowForm(true)
+    } catch (error) {
+      console.error('Error cargando datos del formulario:', error)
+    }
+  }, [loadMotos, loadWorkshops])
+
+  const handleEditInvoice = useCallback(async (invoice) => {
+    try {
+      await loadMotos()
+      await loadWorkshops()
+      setEditingInvoice(invoice)
+      setShowForm(true)
     } catch (error) {
       console.error('Error cargando datos del formulario:', error)
     }
@@ -106,17 +114,13 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
     try {
       await saveInvoice(invoiceData)
       loadInvoices()
-      setOpenInvoiceForm(false)
-      setSelectedInvoice(null)
+      setShowForm(false)
+      setEditingInvoice(null)
     } catch (error) {
       console.error('Error guardando factura:', error)
       alert('Error al guardar la factura: ' + error.message)
     }
   }, [loadInvoices, saveInvoice])
-
-  const handleEditInvoice = useCallback(async (invoice) => {
-    openInvoiceFormModal(invoice)
-  }, [openInvoiceFormModal])
 
   // Empty state when no motorcycles
   if (motos.length === 0) {
@@ -139,19 +143,38 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   }
 
   return (
-    <>
-      <SectionHeader
-        title="Facturas"
-        subtitle="Gestión de facturas y documentación"
-        actions={
-          <button
-            className="btn btn-primary"
-            onClick={() => openInvoiceFormModal()}
-          >
+    <div>
+      {/* Cabecera */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+        <div>
+          <h2 style={{ margin: 0, color: 'var(--color-text-primary)' }}>Facturas</h2>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+            Gestión de facturas y documentación
+          </p>
+        </div>
+        {!showForm && (
+          <button type="button" className="btn btn-primary" onClick={handleOpenNewInvoice}>
             + Subir Factura
           </button>
-        }
-      />
+        )}
+      </div>
+
+      {/* Formulario colapsable */}
+      {showForm && (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <FacturaForm
+            motos={motos}
+            workshops={workshops}
+            selectedMotoId={selectedMoto}
+            onSave={handleSaveInvoice}
+            onCancel={() => {
+              setShowForm(false)
+              setEditingInvoice(null)
+            }}
+            initialData={editingInvoice || {}}
+          />
+        </div>
+      )}
 
       <div className="facturas-layout">
         <FacturaList
@@ -171,30 +194,6 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
       </div>
 
       <Modal
-        isOpen={openInvoiceForm}
-        onClose={() => {
-          setOpenInvoiceForm(false)
-          setSelectedInvoice(null)
-        }}
-        title={selectedInvoice ? 'Editar Factura' : 'Subir y Registrar Factura'}
-        size="lg"
-      >
-        <FacturaForm
-          open={openInvoiceForm}
-          setOpen={setOpenInvoiceForm}
-          motos={motos}
-          workshops={workshops}
-          selectedMotoId={selectedMoto}
-          onSave={handleSaveInvoice}
-          onCancel={() => {
-            setOpenInvoiceForm(false)
-            setSelectedInvoice(null)
-          }}
-          initialData={selectedInvoice || {}}
-        />
-      </Modal>
-
-      <Modal
         isOpen={!!showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(null)}
         title="Eliminar factura"
@@ -210,7 +209,7 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
           </button>
         </div>
       </Modal>
-    </>
+    </div>
   )
 }
 

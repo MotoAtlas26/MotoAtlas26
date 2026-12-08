@@ -196,7 +196,7 @@ export const Mantenimiento = ({ motos: propsMotos, selectedMoto: propsMoto }) =>
 
       {/* Formulario de Registro - Condicional */}
       {showForm && (
-        <div style={{ margin: 'var(--space-4) 0' }}>
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
           <MantenimientoForm
             motos={motos}
             workshops={['Mantenimiento propio (DIY)']}

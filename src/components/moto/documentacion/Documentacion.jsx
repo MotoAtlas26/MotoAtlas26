@@ -382,19 +382,21 @@ export const Documentacion = () => {
         </div>
       </div>
 
-      {/* Add/Edit Form Modal */}
-      <Modal isOpen={showForm} onClose={resetForm} title={editingDoc ? 'Editar Documento' : 'Añadir Documento'} size="lg">
-        <DocumentacionForm
-          formData={formData}
-          setFormData={setFormData}
-          documentTypes={documentTypes}
-          motos={motos}
-          editingDoc={editingDoc}
-          saving={saving}
-          onSubmit={handleSubmit}
-          onCancel={resetForm}
-        />
-      </Modal>
+      {/* Add/Edit Form Card */}
+      {showForm && (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <DocumentacionForm
+            formData={formData}
+            setFormData={setFormData}
+            documentTypes={documentTypes}
+            motos={motos}
+            editingDoc={editingDoc}
+            saving={saving}
+            onSubmit={handleSubmit}
+            onCancel={resetForm}
+          />
+        </div>
+      )}
 
       {/* Document Viewer Modal */}
       <Modal isOpen={!!viewerDoc} onClose={closeViewer} title={viewerDoc?.title || 'Ver Documento'} size="xl">

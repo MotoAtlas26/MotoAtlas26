@@ -12,8 +12,6 @@ import { formatMotoName } from '../../../utils/formatters'
 const { parseInvoiceFile } = invoiceParser
 
 export const FacturaForm = ({
-  open,
-  setOpen,
   motos: motosProp,
   workshops: workshopsProp,
   selectedMotoId: initialSelectedMotoId,
@@ -165,7 +163,6 @@ export const FacturaForm = ({
 
     try {
       await onSave(invoiceData)
-      setOpen(false)
     } catch (error) {
       console.error('Error guardando factura:', error)
       setValidationError('Error al guardar la factura. Inténtalo de nuevo.')
@@ -258,7 +255,6 @@ export const FacturaForm = ({
         setNotes={setNotes}
         motos={sortedMotos}
         workshops={sortedWorkshops}
-        disabled={open && !initialData.id}
       />
 
       {/* Líneas de factura - Tabla editable directa */}
