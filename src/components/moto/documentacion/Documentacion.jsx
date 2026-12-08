@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useDatabase } from '../../../hooks/useDatabase'
 import { useGPX } from '../../../context/GPXContext'
 import { Modal, SectionHeader } from '../../shared'
@@ -8,6 +8,8 @@ import { DocumentacionForm } from './DocumentacionForm'
 import { DocumentacionViewer } from './DocumentacionViewer'
 import { DocumentacionList } from './DocumentacionList'
 import { useNavigate } from 'react-router-dom'
+import { sortAlphabetically } from '../../../utils/sort'
+import { formatMotoName } from '../../../utils/formatters'
 
 const getDaysUntil = (dateStr) => {
   if (!dateStr) return null
@@ -147,6 +149,10 @@ export const Documentacion = () => {
   const itvDoc = documents.find(d => d.docType === 'itv' && d.expirationDate)
   const insuranceExpirationDoc = documents.find(d => d.docType === 'insurance' && d.expirationDate)
 
+  // Sorted lists for dropdowns (alphabetical in Spanish)
+  const sortedMotos = useMemo(() => sortAlphabetically(motos, formatMotoName), [motos])
+  const sortedDocumentTypes = useMemo(() => sortAlphabetically(documentTypes, (t) => t.name), [documentTypes])
+
   // Cerrar formulario si no hay motos y se estaba editando/creando
   useEffect(() => {
     if (motos.length === 0 && showForm) {
@@ -204,10 +210,9 @@ export const Documentacion = () => {
   }
 
   const resetForm = () => {
-    const defaultDocType = documentTypes.length > 0 ? documentTypes[0].code : 'itv'
     setFormData({
-      motoId: selectedMoto || (motos.length > 0 ? motos[0].id : ''),
-      docType: defaultDocType,
+      motoId: '',
+      docType: '',
       title: '',
       expirationDate: '',
       policyNumber: '',
@@ -360,7 +365,7 @@ export const Documentacion = () => {
             style={{ minWidth: '180px' }}
           >
             <option value="">Todas las motos</option>
-            {motos.map(m => <option key={m.id} value={m.id}>{m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}</option>)}
+            {sortedMotos.map(m => <option key={m.id} value={m.id}>{formatMotoName(m)}</option>)}
           </select>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
@@ -372,7 +377,7 @@ export const Documentacion = () => {
             style={{ minWidth: '180px' }}
           >
             <option value="">Todos los tipos</option>
-            {documentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
+            {sortedDocumentTypes.map(t => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
         </div>
       </div>
