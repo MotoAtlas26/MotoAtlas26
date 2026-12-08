@@ -47,7 +47,7 @@ export default function Manuales({ selectedMoto = null }) {
 
   const [motos, setMotos] = useState([]);
   const [manuals, setManuals] = useState([]);
-  const [activeMotoId, setActiveMotoId] = useState('all');
+  const [activeMotoId, setActiveMotoId] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todas');
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -59,12 +59,7 @@ export default function Manuales({ selectedMoto = null }) {
     const [motosList, manualsList] = await Promise.all([getMotorcycles(), getAllManuals()]);
     setMotos(motosList || []);
     setManuals(manualsList || []);
-    if (selectedMoto?.id) {
-      setActiveMotoId(String(selectedMoto.id));
-    } else if (!activeMotoId || activeMotoId === '') {
-      setActiveMotoId('all');
-    }
-  }, [getMotorcycles, getAllManuals, selectedMoto, activeMotoId]);
+  }, [getMotorcycles, getAllManuals]);
 
   useEffect(() => {
     loadData();
@@ -100,7 +95,7 @@ export default function Manuales({ selectedMoto = null }) {
     )
   }
 
-  const motoManuals = manuals.filter((m) => activeMotoId === 'all' || !activeMotoId || String(m.motoId) === String(activeMotoId));
+  const motoManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
   const ownerManual = motoManuals.find((m) => m.manualType === 'owner');
   const workshopManual = motoManuals.find((m) => m.manualType === 'workshop');
 
@@ -182,7 +177,7 @@ export default function Manuales({ selectedMoto = null }) {
     });
   };
 
-  const activeMotoObj = motos.find((m) => String(m.id) === String(activeMotoId));
+  const activeMotoObj = activeMotoId ? motos.find((m) => String(m.id) === String(activeMotoId)) : null;
   const activeMotoName = activeMotoObj ? `${activeMotoObj.brand} ${activeMotoObj.model}` : '';
 
   return (
@@ -216,23 +211,24 @@ export default function Manuales({ selectedMoto = null }) {
         />
       )}
 
-      {/* Selector rápido de moto si hay varias */}
-      {motos.length > 1 && (
-        <div style={{ marginBottom: '1.25rem', maxWidth: '320px' }}>
-          <select
-            value={activeMotoId}
-            onChange={(e) => setActiveMotoId(e.target.value)}
-            style={inputStyle}
-          >
-            <option value="all">Todas las motos</option>
-            {motos.map((m) => (
+      {/* Selector de moto (siempre visible) */}
+      <div style={{ marginBottom: '1.25rem', maxWidth: '320px' }}>
+        <select
+          value={activeMotoId}
+          onChange={(e) => setActiveMotoId(e.target.value)}
+          className="form-select"
+        >
+          <option value="">Todas las motos</option>
+          {motos
+            .slice()
+            .sort((a, b) => `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`, 'es'))
+            .map((m) => (
               <option key={m.id} value={m.id}>
                 {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}
               </option>
             ))}
-          </select>
-        </div>
-      )}
+        </select>
+      </div>
 
       {/* Tarjetas rápidas: Manual Oficial y Manual de Taller */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
