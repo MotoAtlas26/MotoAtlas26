@@ -43,9 +43,7 @@ export const FormFields = ({
         <select
           value={selectedMotoId || ''}
           onChange={(e) => setSelectedMotoId(e.target.value)}
-          disabled={disabled}
           className="form-select"
-          style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
           <option value="">-- Selecciona una moto --</option>
           {motosList.map((m) => (
