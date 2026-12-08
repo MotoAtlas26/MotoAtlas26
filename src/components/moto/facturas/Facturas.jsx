@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { Modal } from '../../shared/Modal'
 import { useGPX } from '../../../context/GPXContext'
 import { useDatabase } from '../../../hooks/useDatabase'
 import { SectionHeader } from '../../shared'
