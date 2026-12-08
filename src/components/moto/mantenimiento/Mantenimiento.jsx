@@ -252,7 +252,9 @@ export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
         >
           <option value="all">Todas las motos</option>
           {sortedMotos.map((m) => {
-            const label = [m.brand || m.marca, m.model || m.modelo].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')
+            const name = [m.brand || m.marca || m.name || m.nombre, m.model || m.modelo].filter(Boolean).join(' ')
+            const plate = m.plate || m.matricula
+            const label = plate ? `${name} (${plate})` : name
             return (
               <option key={`${m.id}-${m.plate || m.matricula}`} value={m.id || m.matricula}>
                 {label}
