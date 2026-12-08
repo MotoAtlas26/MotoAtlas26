@@ -2,7 +2,7 @@
  * Mantenimiento - Orquestador principal del módulo de mantenimiento
  * Componente ligero que coordina Form y List
  */
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useGPX } from '../../../context/GPXContext'
 import { useDatabase } from '../../../hooks/useDatabase'
 import { useNavigate } from 'react-router-dom'
