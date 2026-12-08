@@ -22,7 +22,7 @@ export const FormFields = ({
 
   useEffect(() => {
     const loadMotos = async () => {
-      const list = await db.motos.toArray()
+      const list = await db.motorcycles.toArray()
       setMotosList(list)
       if (list.length > 0 && !selectedMotoId) {
         setSelectedMotoId(list[0].id)
