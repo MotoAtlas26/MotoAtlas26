@@ -4,6 +4,7 @@
  */
 import React, { useState, useEffect } from 'react'
 import { MAINTENANCE_CATEGORIES, SUSPENSION_FIELDS } from './MantenimientoConstants'
+import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
 import { SuspensionSetupForm } from './SuspensionSetupForm'
 
@@ -77,8 +78,13 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
     onSave(form)
   }
 
+  const sortedMotos = sortAlphabetically(motos, formatMotoName)
+  const sortedWorkshops = sortAlphabetically(workshops, (w) => w)
+  const sortedCategories = sortAlphabetically(MAINTENANCE_CATEGORIES, (c) => c)
+
   return (
     <form onSubmit={handleSubmit} className="card" style={{ padding: 'var(--space-4)' }}>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
         <div>
           <span className="form-label">Moto</span>
@@ -89,7 +95,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
             className="form-select form-select-md"
           >
             <option value="">Selecciona una moto</option>
-            {motos.map(m => (
+            {sortedMotos.map(m => (
               <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
             ))}
           </select>
@@ -103,7 +109,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
             className="form-select form-select-md"
           >
             <option value="Mantenimiento propio (DIY)">Mantenimiento propio (DIY)</option>
-            {workshops.map(w => (
+            {sortedWorkshops.map(w => (
               <option key={w} value={w}>{w}</option>
             ))}
           </select>
@@ -120,7 +126,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
             className="form-select form-select-md"
           >
             <option value="">-- Selecciona categoría --</option>
-            {MAINTENANCE_CATEGORIES.map(c => (
+            {sortedCategories.map(c => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>

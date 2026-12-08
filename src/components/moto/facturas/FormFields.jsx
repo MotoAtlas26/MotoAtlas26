@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { db } from '../../../services/db'
+import { sortAlphabetically } from '../../../utils/sort'
 
 export const FormFields = ({
   selectedMotoId,
@@ -31,6 +32,11 @@ export const FormFields = ({
     loadMotos()
   }, [selectedMotoId, setSelectedMotoId])
 
+  const sortedMotos = sortAlphabetically(motosList, (m) => 
+    [m.brand || m.marca, m.model || m.modelo, m.name || m.nombre].filter(Boolean).join(' ')
+  )
+  const sortedWorkshops = sortAlphabetically(workshops, (w) => w.name)
+
   return (
     <div className="form-grid" style={{
       display: 'grid',
@@ -46,7 +52,7 @@ export const FormFields = ({
           className="form-select"
         >
           <option value="">-- Selecciona una moto --</option>
-          {motosList.map((m) => (
+          {sortedMotos.map((m) => (
             <option key={m.id} value={m.id}>
               {[m.brand || m.marca, m.model || m.modelo, m.name || m.nombre].filter(Boolean).join(' ') + (m.plate || m.matricula ? ` (${m.plate || m.matricula})` : '')}
             </option>
@@ -62,7 +68,7 @@ export const FormFields = ({
           className="form-select"
         >
           <option value="">-- Selecciona un taller --</option>
-          {workshops.map((w) => (
+          {sortedWorkshops.map((w) => (
             <option key={w.id} value={w.id}>
               {w.name}
             </option>
