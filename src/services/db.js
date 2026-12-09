@@ -139,6 +139,38 @@ export class MotoAtlas26DB extends Dexie {
       documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
       manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt'
     })
+
+    // Version 12: Custom moto models visual catalog stored in DB
+    this.version(12).stores({
+      tracks: '++id, name, date, distance, elevationGain, duration, createdAt, updatedAt',
+      trackPoints: '++id, trackId, lat, lng, elevation, timestamp, sequence',
+      images: '++id, type, trackId, motoId, fileName, mimeType, size, blob, description, tags, aspectRatio, colorTheme, createdAt',
+      maintenance: '++id, motoId, type, date, mileage, cost, workshop, description, createdAt',
+      motoProfile: '++id, model, year, vin, purchaseDate, currentMileage, updatedAt',
+      settings: '++id, key, value, updatedAt',
+      uploads: '++id, type, fileName, size, status, localPath, remoteUrl, createdAt',
+      workshops: '++id, type, name, specialty, isDefault, createdAt',
+      motorcycles: '++id, brand, model, year, plate, color, vin, purchaseDate, purchaseOrigin, sellerName, initialMileage, currentMileage, displacement, tankCapacity, notes, createdAt, updatedAt',
+      customThemes: '++id, name, brand, createdAt',
+      invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
+      documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
+      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt',
+      customMotoModels: 'id, name, fallbackImage, isCustom, createdAt'
+    })
+
+    this.customMotoModels.hook('creating', (primKey, obj, trans) => {
+      obj.createdAt = new Date()
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
+    this.customMotoModels.hook('updating', (modifications, primKey, obj, trans) => {
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
+    this.customMotoModels.hook('deleting', (primKey, obj, trans) => {
+      window.dispatchEvent(new CustomEvent('db:changed'))
+    })
     
     this.manuals.hook('creating', (primKey, obj, trans) => {
       obj.createdAt = new Date()
@@ -716,6 +748,27 @@ export class MotoAtlas26DB extends Dexie {
 
   async deleteCustomTheme(id) {
     return await this.customThemes.delete(id)
+  }
+
+  // ============ MODELOS DE MOTO PERSONALIZADOS ============
+
+  async getAllCustomMotoModels() {
+    return await this.customMotoModels.toArray()
+  }
+
+  async addCustomMotoModel(data) {
+    return await this.customMotoModels.put({
+      ...data,
+      createdAt: new Date()
+    })
+  }
+
+  async updateCustomMotoModel(id, data) {
+    return await this.customMotoModels.update(id, data)
+  }
+
+  async deleteCustomMotoModel(id) {
+    return await this.customMotoModels.delete(id)
   }
 
   // ============ PERFIL MOTO ============

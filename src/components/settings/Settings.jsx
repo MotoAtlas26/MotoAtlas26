@@ -8,7 +8,7 @@ import CatalogDetailView from './CatalogDetailView'
 import { formatBackupName } from '../../utils/formatters'
 
 import { getThemesList, THEMES } from '../../constants/themes'
-import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel, addCustomMotoModel, removeCustomMotoModel } from '../../constants/motoModels'
+import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel, addCustomMotoModel, removeCustomMotoModel, setAlias, hideModel, loadCustomMotoModelsFromDB } from '../../constants/motoModels'
 import { applyThemeToDocument, validateActiveTheme, refreshActiveCustomTheme, getSavedTheme } from '../../utils/themeEngine'
 import { TrashIcon, DownloadIcon, UploadIcon, FolderIcon, RefreshCwIcon, EditIcon, WrenchIcon, UserIcon, CheckCircleIcon, MotoIcon, PaletteIcon, PlusIcon, ChevronLeftIcon, CircleIcon, ShieldIcon, ChevronRightIcon, CloudOffIcon, CloudIcon, XIcon } from '../shared/Icons'
 
@@ -70,7 +70,7 @@ export const Settings = () => {
     loadSettings, 
     saveSetting 
   } = useGPX()
-  const { getWorkshops, saveWorkshop, editWorkshop, removeWorkshop, getMotorcycles, saveMotorcycle, editMotorcycle, removeMotorcycle, getCustomThemes, saveCustomTheme, editCustomTheme, removeCustomTheme, getAllTires, saveTire, updateTire, deleteTire, getAllDocumentTypes, saveDocumentType, updateDocumentType, deleteDocumentType } = useDatabase()
+  const { getWorkshops, saveWorkshop, editWorkshop, removeWorkshop, getMotorcycles, saveMotorcycle, editMotorcycle, removeMotorcycle, getCustomThemes, saveCustomTheme, editCustomTheme, removeCustomTheme, getCustomMotoModels, saveCustomMotoModel, updateCustomMotoModel, removeCustomMotoModel: removeCustomMotoModelDB, getAllTires, saveTire, updateTire, deleteTire, getAllDocumentTypes, saveDocumentType, updateDocumentType, deleteDocumentType } = useDatabase()
   const { user, isConnected, syncStatus, lastSync, error: authError, connect, disconnect, syncNow } = useAuth()
   const [backups, setBackups] = useState([])
   const [loadingBackups, setLoadingBackups] = useState(false)
@@ -232,6 +232,18 @@ export const Settings = () => {
     }
     loadCustomThemes()
   }, [getCustomThemes])
+
+  // Load custom moto models from DB on mount
+  useEffect(() => {
+    const loadCustomMotoModels = async () => {
+      try {
+        await loadCustomMotoModelsFromDB()
+      } catch (error) {
+        console.error('Error loading custom moto models:', error)
+      }
+    }
+    loadCustomMotoModels()
+  }, [loadCustomMotoModelsFromDB])
 
   // Load tires on mount
   useEffect(() => {
@@ -886,7 +898,7 @@ export const Settings = () => {
     setCustomMotoFormError(null)
     
     try {
-      const newId = addCustomMotoModel({
+      const newId = await addCustomMotoModel({
         name: name.trim(),
         image: customMotoFormData.imagePreview,
         colorTheme: { primary: '#E8A838', secondary: '#1A1A1A' }
@@ -1052,6 +1064,37 @@ export const Settings = () => {
                 aria-label="Añadir modelo de moto personalizado"
               >
                 <PlusIcon size={20} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={() => {
+                  const model = getMotoModel(selectedMoto)
+                  const newName = prompt('Editar nombre del modelo', model?.name || '')
+                  if (newName && newName.trim()) {
+                    setAlias(selectedMoto, newName.trim())
+                    window.location.reload()
+                  }
+                }}
+                title="Editar nombre del modelo"
+                aria-label="Editar nombre del modelo"
+              >
+                <EditIcon size={20} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={async () => {
+                  const model = getMotoModel(selectedMoto)
+                  if (model?.isCustom) await removeCustomMotoModel(selectedMoto)
+                  else hideModel(selectedMoto)
+                  const next = getMotoModelsArray()[0]?.id
+                  if (next) handleMotoChange(next)
+                }}
+                title="Eliminar foto de moto"
+                aria-label="Eliminar foto de moto"
+              >
+                <TrashIcon size={20} />
               </button>
             </div>
           </div>

@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useDatabase } from '../../hooks/useDatabase'
 import { MotoAtlas26Logo } from '../shared'
 import { GoogleDriveSyncCard } from '../shared'
-import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel } from '../../constants/motoModels'
+import { MOTO_MODELS, getDefaultMotoModel, getMotoModelsArray, getMotoModel, loadCustomMotoModelsFromDB } from '../../constants/motoModels'
 
 // Importación directa de assets (Vite los hashea y garantiza disponibilidad en dist/assets/)
 import cfmoto800Img from '../../assets/motos/800MT-X.webp'
@@ -24,6 +24,11 @@ export const Home = () => {
   const [motos, setMotos] = useState([])
   const [motoImage, setMotoImage] = useState(null)
   const [imageError, setImageError] = useState(false)
+
+  // Load custom moto models from DB on mount
+  useEffect(() => {
+    loadCustomMotoModelsFromDB().catch(console.error)
+  }, [])
 
   // Cargar motos del garaje
   useEffect(() => {

@@ -142,6 +142,23 @@ export function useDatabase() {
     return await db.deleteCustomTheme(id)
   }, [])
 
+  // Custom Moto Models
+  const getCustomMotoModels = useCallback(async () => {
+    return await db.getAllCustomMotoModels()
+  }, [])
+
+  const saveCustomMotoModel = useCallback(async (data) => {
+    return await db.addCustomMotoModel(data)
+  }, [])
+
+  const updateCustomMotoModel = useCallback(async (id, data) => {
+    return await db.updateCustomMotoModel(id, data)
+  }, [])
+
+  const removeCustomMotoModel = useCallback(async (id) => {
+    return await db.deleteCustomMotoModel(id)
+  }, [])
+
   // Invoices
   const saveInvoice = useCallback(async (invoiceData) => {
     return await db.saveInvoice(invoiceData)
@@ -310,6 +327,10 @@ export function useDatabase() {
     saveCustomTheme,
     editCustomTheme,
     removeCustomTheme,
+    getCustomMotoModels,
+    saveCustomMotoModel,
+    updateCustomMotoModel,
+    removeCustomMotoModel,
     saveInvoice,
     getInvoice,
     getInvoicesByMoto,

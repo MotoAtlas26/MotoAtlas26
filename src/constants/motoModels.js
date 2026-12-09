@@ -26,7 +26,7 @@ export const MOTO_MODELS = {
 const CUSTOM_MODELS_KEY = 'motoatlas_custom_moto_models'
 
 /**
- * Get custom moto models from localStorage
+ * Get custom moto models from localStorage (fallback for migration)
  * @returns {Object} Custom moto models object
  */
 export const getCustomMotoModels = () => {
@@ -39,28 +39,75 @@ export const getCustomMotoModels = () => {
 }
 
 /**
- * Save custom moto models to localStorage
+ * Save custom moto models to localStorage (fallback for migration)
  * @param {Object} customModels - Custom models object
  */
 const saveCustomMotoModels = (customModels) => {
   localStorage.setItem(CUSTOM_MODELS_KEY, JSON.stringify(customModels))
 }
 
+const ALIASES_KEY = 'motoatlas_moto_model_aliases'
+const HIDDEN_KEY = 'motoatlas_hidden_moto_models'
+
+export const getAliases = () => {
+  try { return JSON.parse(localStorage.getItem(ALIASES_KEY) || '{}') } catch { return {} }
+}
+export const setAlias = (id, name) => {
+  const a = getAliases(); a[id] = name; localStorage.setItem(ALIASES_KEY, JSON.stringify(a))
+}
+export const getHiddenModels = () => {
+  try { return JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]') } catch { return [] }
+}
+export const hideModel = (id) => {
+  const h = getHiddenModels(); if (!h.includes(id)) { h.push(id); localStorage.setItem(HIDDEN_KEY, JSON.stringify(h)) }
+}
+
+// In-memory cache for synchronous access
+let customModelsCache = null
+let cacheLoaded = false
+
 /**
- * Get all moto models (base + custom) as object
- * @returns {Object} Combined moto models
+ * Load custom models from IndexedDB into cache (async)
+ * @returns {Promise<Object>} Custom models object
  */
-export const getAllMotoModels = () => {
-  const customModels = getCustomMotoModels()
-  return { ...MOTO_MODELS, ...customModels }
+export const loadCustomMotoModelsFromDB = async () => {
+  try {
+    const { getCustomMotoModels } = await import('../hooks/useDatabase')
+    const models = await getCustomMotoModels()
+    customModelsCache = Object.fromEntries(models.map(m => [m.id, m]))
+    cacheLoaded = true
+    return customModelsCache
+  } catch {
+    // Fallback to localStorage
+    customModelsCache = getCustomMotoModels()
+    cacheLoaded = true
+    return customModelsCache
+  }
 }
 
 /**
- * Get all moto models as array for select options (base + custom)
- * @returns {Array} Array of moto model objects
+ * Get custom moto models (synchronous, uses cache)
+ * @returns {Object} Custom moto models object
  */
+export const getCustomMotoModelsSync = () => {
+  if (!cacheLoaded) {
+    customModelsCache = getCustomMotoModels()
+    cacheLoaded = true
+  }
+  return customModelsCache || {}
+}
+
+export const getAllMotoModels = () => {
+  const customModels = getCustomMotoModelsSync()
+  const aliases = getAliases()
+  const hidden = getHiddenModels()
+  const base = Object.fromEntries(Object.entries(MOTO_MODELS).filter(([id]) => !hidden.includes(id)).map(([id, m]) => [id, { ...m, name: aliases[id] || m.name }]))
+  const custom = Object.fromEntries(Object.entries(customModels).map(([id, m]) => [id, { ...m, name: aliases[id] || m.name }]))
+  return { ...base, ...custom }
+}
+
 export const getMotoModelsArray = () => {
-  return Object.values(getAllMotoModels())
+  return Object.values(getAllMotoModels()).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
 }
 
 /**
@@ -73,12 +120,11 @@ export const getMotoModel = (motoId) => {
 }
 
 /**
- * Add a custom moto model
+ * Add a custom moto model (async, saves to IndexedDB)
  * @param {Object} model - { name, image, colorTheme? }
- * @returns {string} The generated ID for the new model
+ * @returns {Promise<string>} The generated ID for the new model
  */
-export const addCustomMotoModel = ({ name, image, colorTheme = { primary: '#E8A838', secondary: '#1A1A1A' } }) => {
-  const customModels = getCustomMotoModels()
+export const addCustomMotoModel = async ({ name, image, colorTheme = { primary: '#E8A838', secondary: '#1A1A1A' } }) => {
   const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
   const newModel = {
     id,
@@ -87,23 +133,42 @@ export const addCustomMotoModel = ({ name, image, colorTheme = { primary: '#E8A8
     fallbackImage: image,
     isCustom: true
   }
-  customModels[id] = newModel
-  saveCustomMotoModels(customModels)
+  
+  try {
+    const { saveCustomMotoModel } = await import('../hooks/useDatabase')
+    await saveCustomMotoModel(newModel)
+    // Update cache
+    const cache = getCustomMotoModelsSync()
+    cache[id] = newModel
+  } catch {
+    // Fallback to localStorage
+    const customModels = getCustomMotoModelsSync()
+    customModels[id] = newModel
+    saveCustomMotoModels(customModels)
+  }
   return id
 }
 
 /**
  * Remove a custom moto model (only custom models can be removed)
  * @param {string} motoId - Motorcycle ID
- * @returns {boolean} True if removed, false if not found or not custom
+ * @returns {Promise<boolean>} True if removed, false if not found or not custom
  */
-export const removeCustomMotoModel = (motoId) => {
-  const customModels = getCustomMotoModels()
+export const removeCustomMotoModel = async (motoId) => {
+  const customModels = getCustomMotoModelsSync()
   if (!customModels[motoId] || !customModels[motoId].isCustom) {
     return false
   }
-  delete customModels[motoId]
-  saveCustomMotoModels(customModels)
+  
+  try {
+    const { removeCustomMotoModel: removeFromDB } = await import('../hooks/useDatabase')
+    await removeFromDB(motoId)
+    delete customModels[motoId]
+  } catch {
+    // Fallback to localStorage
+    delete customModels[motoId]
+    saveCustomMotoModels(customModels)
+  }
   return true
 }
 
