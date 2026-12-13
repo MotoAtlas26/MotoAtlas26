@@ -231,61 +231,63 @@ export default function Manuales({ selectedMoto = null }) {
       </div>
 
       {/* Tarjetas rápidas: Manual Oficial y Manual de Taller */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        {/* Manual Oficial */}
-        <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <BookIcon width={24} height={24} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
-            <div>
-              <strong style={{ display: 'block', color: 'var(--color-text-primary)' }}>Manual Oficial del Propietario</strong>
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                {ownerManual ? ownerManual.fileName || ownerManual.title : 'Sin archivo cargado'}
-              </span>
+      {activeMotoId ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+          {/* Manual Oficial */}
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <BookIcon width={24} height={24} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+              <div>
+                <strong style={{ display: 'block', color: 'var(--color-text-primary)' }}>Manual Oficial del Propietario</strong>
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  {ownerManual ? ownerManual.fileName || ownerManual.title : 'Sin archivo cargado'}
+                </span>
+              </div>
             </div>
+            {ownerManual ? (
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(ownerManual)}>
+                  Abrir
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(ownerManual); setShowForm(true); }}>
+                  <EditIcon width={14} height={14} />
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('owner')}>
+                Subir PDF
+              </button>
+            )}
           </div>
-          {ownerManual ? (
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(ownerManual)}>
-                Abrir
-              </button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(ownerManual); setShowForm(true); }}>
-                <EditIcon width={14} height={14} />
-              </button>
-            </div>
-          ) : motos.length > 0 && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('owner')}>
-              Subir PDF
-            </button>
-          )}
-        </div>
 
-        {/* Manual de Taller */}
-        <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <WrenchIcon width={24} height={24} style={{ color: 'var(--color-secondary)', flexShrink: 0 }} />
-            <div>
-              <strong style={{ display: 'block', color: 'var(--color-text-primary)' }}>Manual de Taller / Servicio</strong>
-              <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                {workshopManual ? workshopManual.fileName || workshopManual.title : 'Sin archivo cargado'}
-              </span>
+          {/* Manual de Taller */}
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <WrenchIcon width={24} height={24} style={{ color: 'var(--color-secondary)', flexShrink: 0 }} />
+              <div>
+                <strong style={{ display: 'block', color: 'var(--color-text-primary)' }}>Manual de Taller / Servicio</strong>
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  {workshopManual ? workshopManual.fileName || workshopManual.title : 'Sin archivo cargado'}
+                </span>
+              </div>
             </div>
+            {workshopManual ? (
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(workshopManual)}>
+                  Abrir
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(workshopManual); setShowForm(true); }}>
+                  <EditIcon width={14} height={14} />
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('workshop')}>
+                Subir PDF
+              </button>
+            )}
           </div>
-          {workshopManual ? (
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(workshopManual)}>
-                Abrir
-              </button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(workshopManual); setShowForm(true); }}>
-                <EditIcon width={14} height={14} />
-              </button>
-            </div>
-          ) : motos.length > 0 && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenNew('workshop')}>
-              Subir PDF
-            </button>
-          )}
         </div>
-      </div>
+      ) : null}
 
             {/* Filtros para Guías DIY */}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>        <input
@@ -324,6 +326,7 @@ export default function Manuales({ selectedMoto = null }) {
           diyGuides.map((guide) => {
             const specs = getSpecs(guide);
             const specsCount = specs.length;
+            const motoName = guide.motoId ? formatMotoName(motos.find((m) => String(m.id) === String(guide.motoId))) : 'Sin moto';
             return (
               <div key={guide.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
@@ -334,6 +337,12 @@ export default function Manuales({ selectedMoto = null }) {
                     <strong style={{ display: 'block', color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{guide.title}</strong>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
                       <span>{guide.category}</span>
+                      {guide.motoId && (!activeMotoId || String(guide.motoId) === String(activeMotoId)) && (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          <BookIcon width={12} height={12} style={{ opacity: 0.7, color: '#3b82f6' }} />
+                          {motoName}
+                        </span>
+                      )}
                       {specsCount > 0 && (
                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                           <WrenchIcon width={12} height={12} style={{ opacity: 0.7 }} />

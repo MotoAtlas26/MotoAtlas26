@@ -36,8 +36,8 @@ const inputStyle = {
   fontSize: '0.875rem',
 };
 
-export default function ManualForm({ motos = [], initialData = null, defaultType = 'diy', onSave, onCancel }) {
-  const [motoId, setMotoId] = useState('');
+export default function ManualForm({ motos = [], initialData = null, defaultType = 'diy', defaultMotoId, onSave, onCancel }) {
+  const [motoId, setMotoId] = useState(defaultMotoId || '');
   const [manualType, setManualType] = useState(defaultType);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('General');
@@ -85,11 +85,11 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
       setFileData(initialData.fileData || '');
       setNotes(initialData.notes || '');
     } else {
-      setMotoId('');
+      setMotoId(defaultMotoId || '');
       setManualType(defaultType);
       setSpecs([createEmptySpec()]);
     }
-  }, [initialData, defaultType, motos]);
+  }, [initialData, defaultType, defaultMotoId, motos]);
 
   const handleAddStep = () => {
     const clean = newStepText.trim();
