@@ -360,8 +360,11 @@ export default function Manuales({ selectedMoto = null }) {
                 const typeColor = {
                   owner: 'var(--color-primary)',
                   workshop: 'var(--color-secondary)',
-                  diy: '#22c55e'
+                  diy: 'transparent'
                 }[manual.manualType] || 'var(--color-text-secondary)';
+
+                const typeTextColor = manual.manualType === 'diy' ? 'var(--color-secondary)' : 'white';
+                const typeBorder = manual.manualType === 'diy' ? '1px solid var(--color-secondary)' : 'none';
 
                 const stepsCount = manual.steps?.length || 0;
                 const doneCount = (manual.steps || []).filter(s => s.done).length;
@@ -376,8 +379,9 @@ export default function Manuales({ selectedMoto = null }) {
                         borderRadius: '4px', 
                         fontSize: '0.7rem', 
                         fontWeight: 600, 
-                        color: 'white',
-                        backgroundColor: typeColor
+                        color: typeTextColor,
+                        backgroundColor: typeColor,
+                        border: typeBorder
                       }}>{typeBadge}</span>
                     </td>
                     <td style={{ padding: '0.75rem' }}>
