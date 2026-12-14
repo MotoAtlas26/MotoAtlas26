@@ -241,6 +241,12 @@ export const ExternalLinkIcon = ({ size = 24, color = 'currentColor' }) => (
   </svg>
 )
 
+export const ShieldIcon = ({ size = 24, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2v2l2 2h4l2-2h4l2 2h4l-2 2h-4l-2-2h-4l-2 2H12z" />
+  </svg>
+)
+
 export const ChevronRightIcon = ({ size = 24, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="9 18 15 12 9 6" />

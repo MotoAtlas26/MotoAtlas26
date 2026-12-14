@@ -222,6 +222,22 @@ export default function ManualViewerModal({
         )}
 
         {/* Visor de PDF o Imagen */}
+        {!manual.fileData && (
+          <div style={{
+            padding: '0.9rem 1rem',
+            borderRadius: '10px',
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid var(--color-card-border)',
+            marginBottom: '1.25rem',
+            fontSize: '0.875rem',
+            color: 'var(--color-text-secondary)',
+          }}>
+            <strong style={{ color: 'var(--color-text-secondary)' }}>Aviso:</strong>
+            <span style={{ marginLeft: '0.4rem' }}>Este manual aún no tiene ningún PDF adjunto; pulsa <u>Editar</u> para subirlo.</span>
+          </div>
+        )}
+
+        {/* Visor de PDF o Imagen */}
         {manual.fileData && (
           <div style={{ marginBottom: '1.25rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -263,9 +279,12 @@ export default function ManualViewerModal({
 
         {/* Pie */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={handleRegister}>
-            <CheckIcon width={16} height={16} /> Registrar mantenimiento realizado
-          </button>
+          {/* Mostrar botón de registrar mantenimiento solo para guías DIY, no para owner/workshop */}
+          {manual.manualType !== 'owner' && manual.manualType !== 'workshop' && (
+            <button type="button" className="btn btn-primary" onClick={handleRegister}>
+              <CheckIcon width={16} height={16} /> Registrar mantenimiento realizado
+            </button>
+          )}
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cerrar
           </button>

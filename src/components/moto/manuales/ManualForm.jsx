@@ -128,13 +128,14 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFileName(file.name);
-      setFileType(file.type || 'application/pdf');
-      setFileData(reader.result);
-    };
-    reader.readAsDataURL(file);
+    // Guardar el archivo como Blob binario nativo (sin convertir a dataURL)
+    // Esto evita el fallo silencioso de FileReader con archivos grandes (50-120 MB)
+    setFileName(file.name);
+    setFileType(file.type || 'application/pdf');
+    setFileData(file);
+    // Mostrar tamaño en MB
+    const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+    setError(`Archivo seleccionado: ${file.name} (${sizeInMB} MB)`);
   };
 
   const handleSubmit = async (e) => {

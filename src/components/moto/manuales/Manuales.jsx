@@ -140,6 +140,12 @@ export default function Manuales({ selectedMoto = null }) {
     setShowForm(true);
   };
 
+  // Cargar manual completo desde Dexie (para asegurar fileData está disponible)
+  const loadManualFull = async (id) => {
+    const full = await getManual(id);
+    return full || null;
+  };
+
   const handleSaveManual = async (data) => {
     if (data.id) {
       await updateManual(data.id, data);
@@ -396,7 +402,7 @@ export default function Manuales({ selectedMoto = null }) {
                     <td style={{ padding: '0.75rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>{manual.category || 'General'}</td>
                     <td style={{ padding: '0.75rem', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(manual)}>Abrir</button>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => loadManualFull(manual.id).then(full => setViewingManual(full))}>Abrir</button>
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(manual); setShowForm(true); }}>
                           <EditIcon width={14} height={14} />
                         </button>
