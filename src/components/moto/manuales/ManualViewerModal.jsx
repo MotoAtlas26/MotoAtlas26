@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckIcon, DownloadIcon, XIcon } from '../../shared/Icons';
+import React, { useState, useEffect } from 'react';
+import { CheckIcon, DownloadIcon, XIcon, ExternalLinkIcon } from '../../shared/Icons';
 
 export default function ManualViewerModal({
   manual,
@@ -10,6 +10,36 @@ export default function ManualViewerModal({
   onRegisterMaintenance,
 }) {
   const [registeredMsg, setRegisteredMsg] = useState('');
+
+  const [blobUrl, setBlobUrl] = useState(null);
+
+  useEffect(() => {
+    if (manual?.fileData) {
+      // Detectar si es base64 con data URI o solo base64
+      let base64Data = manual.fileData;
+      let contentType = manual.fileType || 'application/pdf';
+
+      if (base64Data.startsWith('data:')) {
+        const parts = base64Data.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        if (mimeMatch) contentType = mimeMatch[1];
+        base64Data = parts[1];
+      }
+
+      // Convertir base64 a binario
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: contentType });
+      const url = URL.createObjectURL(blob);
+      setBlobUrl(url);
+
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [manual]);
 
   if (!manual) return null;
 
@@ -194,23 +224,30 @@ export default function ManualViewerModal({
         {/* Visor de PDF o Imagen */}
         {manual.fileData && (
           <div style={{ marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
                 Documento adjunto: <strong>{manual.fileName}</strong>
               </span>
-              <a href={manual.fileData} download={manual.fileName || 'manual.pdf'} className="btn btn-secondary btn-sm">
-                <DownloadIcon width={15} height={15} /> Descargar
-              </a>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <a href={blobUrl || manual.fileData} download={manual.fileName || 'manual.pdf'} className="btn btn-secondary btn-sm">
+                  <DownloadIcon width={15} height={15} /> Descargar
+                </a>
+                {blobUrl && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.open(blobUrl, '_blank')}>
+                    <ExternalLinkIcon width={15} height={15} /> Abrir en nueva pestaña
+                  </button>
+                )}
+              </div>
             </div>
             {isPdf ? (
               <iframe
-                src={manual.fileData}
+                src={blobUrl || manual.fileData}
                 title={manual.title}
                 style={{ width: '100%', height: '480px', borderRadius: '8px', border: '1px solid var(--color-card-border)' }}
               />
             ) : isImage ? (
               <img
-                src={manual.fileData}
+                src={blobUrl || manual.fileData}
                 alt={manual.title}
                 style={{ maxWidth: '100%', maxHeight: '480px', borderRadius: '8px', display: 'block', margin: '0 auto' }}
               />
