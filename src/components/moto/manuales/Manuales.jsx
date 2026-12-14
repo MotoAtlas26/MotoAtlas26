@@ -96,10 +96,16 @@ export default function Manuales({ selectedMoto = null }) {
   }
 
   const motoManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
-  const ownerManual = motoManuals.find((m) => m.manualType === 'owner');
-  const workshopManual = motoManuals.find((m) => m.manualType === 'workshop');
 
-  const diyGuides = motoManuals.filter((m) => {
+  // Top cards: Manual Oficial and Manual de Taller
+  const ownerManual = manuals.find((m) => m.manualType === 'owner' && (!activeMotoId || String(m.motoId) === String(activeMotoId)));
+  const workshopManual = manuals.find((m) => m.manualType === 'workshop' && (!activeMotoId || String(m.motoId) === String(activeMotoId)));
+
+  // All manuals from ALL motos (for "Todas las motos" view)
+  // When activeMotoId is set, filter by that moto; otherwise show all
+  const allManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
+
+  const diyGuides = allManuals.filter((m) => {
     if (m.manualType !== 'diy') return false;
     if (categoryFilter !== 'Todas' && m.category !== categoryFilter) return false;
     if (search.trim()) {
@@ -230,7 +236,7 @@ export default function Manuales({ selectedMoto = null }) {
         </select>
       </div>
 
-      {/* Tarjetas rápidas: Manual Oficial y Manual de Taller */}
+      {/* Tarjetas rápidas: Manual Oficial y Manual de Taller - Solo muestran cuando hay una moto seleccionada */}
       {activeMotoId ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
           {/* Manual Oficial */}
@@ -314,57 +320,72 @@ export default function Manuales({ selectedMoto = null }) {
         </select>
       </div>
 
-      {/* Lista de Guías DIY */}
+      {/* Lista de manuales y guías - muestra todos los tipos con badges */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {diyGuides.length === 0 ? (
+        {/* Agrupar manuales por tipo para mostrar badges */}
+        {allManuals.length === 0 ? (
           <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
             {search || categoryFilter !== 'Todas'
-              ? 'No hay guías que coincidan con el filtro.'
-              : 'No hay guías DIY para esta moto. Crea tu primera guía de mantenimiento.'}
+              ? 'No hay manuales que coincidan con el filtro.'
+              : 'No hay manuales registrados. Crea tu primer manual o guía de mantenimiento.'}
           </div>
         ) : (
-          diyGuides.map((guide) => {
-            const specs = getSpecs(guide);
+          allManuals.map((manual) => {
+            const specs = getSpecs(manual);
             const specsCount = specs.length;
-            const motoName = guide.motoId ? formatMotoName(motos.find((m) => String(m.id) === String(guide.motoId))) : 'Sin moto';
+            const motoName = manual.motoId ? formatMotoName(motos.find((m) => String(m.id) === String(manual.motoId))) : 'Sin moto';
+            const typeBadge = {
+              owner: 'Manual Oficial',
+              workshop: 'Manual Taller',
+              diy: 'Guía DIY'
+            }[manual.manualType] || 'Manual';
+            const typeColor = {
+              owner: 'var(--color-primary)',
+              workshop: 'var(--color-secondary)',
+              diy: '#22c55e'
+            }[manual.manualType] || 'var(--color-text-secondary)';
+
             return (
-              <div key={guide.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(34, 197, 94, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <WrenchIcon width={20} height={20} style={{ color: '#22c55e' }} />
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: 'block', color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{guide.title}</strong>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
-                      <span>{guide.category}</span>
-                      {guide.motoId && (!activeMotoId || String(guide.motoId) === String(activeMotoId)) && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <BookIcon width={12} height={12} style={{ opacity: 0.7, color: '#3b82f6' }} />
-                          {motoName}
-                        </span>
-                      )}
-                      {specsCount > 0 && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <WrenchIcon width={12} height={12} style={{ opacity: 0.7 }} />
-                          {specsCount} {specsCount === 1 ? 'par de apriete' : 'pares de apriete'}
-                        </span>
-                      )}
-                      {guide.steps?.length > 0 && (
-                        <span>{guide.steps.length} pasos</span>
-                      )}
-                    </div>
-                  </div>
+              <div key={manual.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ 
+                    display: 'inline-flex', 
+                    padding: '0.25rem 0.5rem', 
+                    borderRadius: '6px', 
+                    fontSize: '0.7rem', 
+                    fontWeight: 500, 
+                    color: 'white',
+                    backgroundColor: typeColor,
+                    minWidth: '100px',
+                    textAlign: 'center'
+                  }}>{typeBadge}</span>
+                  <span style={{ 
+                    display: 'inline-flex', 
+                    padding: '0.25rem 0.5rem', 
+                    borderRadius: '6px', 
+                    fontSize: '0.7rem', 
+                    marginLeft: '0.5rem',
+                    color: 'var(--color-text-secondary)'
+                  }}>{motoName}</span>
                 </div>
-                <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(guide)}>
-                    <EyeIcon width={14} height={14} /> Ver
-                  </button>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(guide); setShowForm(true); }}>
-                    <EditIcon width={14} height={14} />
-                  </button>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDelete(guide.id)} style={{ color: '#ef4444', borderColor: '#ef4444' }}>
-                    <TrashIcon width={14} height={14} />
-                  </button>
+                <strong style={{ display: 'block', color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{manual.title}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
+                  <span>{manual.category}</span>
+                  {manual.motoId && (!activeMotoId || String(manual.motoId) === String(activeMotoId)) && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <BookIcon width={12} height={12} style={{ opacity: 0.7, color: '#3b82f6' }} />
+                      {motoName}
+                    </span>
+                  )}
+                  {specsCount > 0 && (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <WrenchIcon width={12} height={12} style={{ opacity: 0.7 }} />
+                      {specsCount} {specsCount === 1 ? 'par de apriete' : 'pares de apriete'}
+                    </span>
+                  )}
+                  {manual.steps?.length > 0 && (
+                    <span>{manual.steps.length} pasos</span>
+                  )}
                 </div>
               </div>
             );

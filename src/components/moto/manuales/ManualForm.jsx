@@ -40,7 +40,13 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const [motoId, setMotoId] = useState(defaultMotoId || '');
   const [manualType, setManualType] = useState(defaultType);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('General');
+  // Auto-assign 'General' category for owner and workshop manual types
+  const [category, setCategory] = useState(() => {
+    if (initialData && (initialData.manualType === 'owner' || initialData.manualType === 'workshop')) {
+      return initialData.category || 'General';
+    }
+    return 'General';
+  });
   const [specs, setSpecs] = useState([]);
   const [steps, setSteps] = useState([]);
   const [newStepText, setNewStepText] = useState('');
@@ -58,8 +64,13 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
     if (initialData) {
       setMotoId(initialData.motoId || '');
       setManualType(initialData.manualType || defaultType);
+      // Auto-assign 'General' category for owner and workshop manual types
+      if (initialData.manualType === 'owner' || initialData.manualType === 'workshop') {
+        setCategory(initialData.category || 'General');
+      } else {
+        setCategory(initialData.category || 'General');
+      }
       setTitle(initialData.title || '');
-      setCategory(initialData.category || 'General');
       
       // Migrar datos antiguos: si existe specs (nuevo formato), usarlo; si no, migrar de torqueSpecs/pageRef
       if (Array.isArray(initialData.specs) && initialData.specs.length > 0) {
