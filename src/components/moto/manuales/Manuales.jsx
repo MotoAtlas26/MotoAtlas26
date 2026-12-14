@@ -113,7 +113,16 @@ export default function Manuales({ selectedMoto = null }) {
   // When activeMotoId is set, filter by that moto; otherwise show all
   const allManuals = manuals.filter((m) => !activeMotoId || String(m.motoId) === String(activeMotoId));
 
-  const diyGuides = allManuals.filter((m) => {
+  // Ordenar: 1º owner, 2º workshop, 3º diy; dentro del mismo tipo, alfabético por título (es)
+  const sortedManuals = allManuals.sort((a, b) => {
+    const typeOrder = { owner: 1, workshop: 2, diy: 3 };
+    const typeA = typeOrder[a.manualType] || 4;
+    const typeB = typeOrder[b.manualType] || 4;
+    if (typeA !== typeB) return typeA - typeB;
+    return String(a.title || '').localeCompare(String(b.title || ''), 'es', { sensitivity: 'base' });
+  });
+
+  const diyGuides = sortedManuals.filter((m) => {
     if (m.manualType !== 'diy') return false;
     if (categoryFilter !== 'Todas' && m.category !== categoryFilter) return false;
     if (search.trim()) {
@@ -347,7 +356,7 @@ export default function Manuales({ selectedMoto = null }) {
             </tr>
           </thead>
           <tbody>
-            {allManuals.length === 0 ? (
+            {sortedManuals.length === 0 ? (
               <tr>
                 <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
                   {search || categoryFilter !== 'Todas'
@@ -356,7 +365,7 @@ export default function Manuales({ selectedMoto = null }) {
                 </td>
               </tr>
             ) : (
-              allManuals.map((manual) => {
+              sortedManuals.map((manual) => {
                 const moto = motos.find((m) => String(m.id) === String(manual.motoId));
                 const motoName = moto ? formatMotoName(moto) : 'Sin moto';
                 const typeBadge = {
