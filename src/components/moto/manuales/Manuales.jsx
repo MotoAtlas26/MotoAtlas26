@@ -328,76 +328,85 @@ export default function Manuales({ selectedMoto = null }) {
       </div>
 
       {/* Lista de manuales y guías - muestra todos los tipos con badges */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {/* Agrupar manuales por tipo para mostrar badges */}
-        {allManuals.length === 0 ? (
-          <div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-            {search || categoryFilter !== 'Todas'
-              ? 'No hay manuales que coincidan con el filtro.'
-              : 'No hay manuales registrados. Crea tu primer manual o guía de mantenimiento.'}
-          </div>
-        ) : (
-          allManuals.map((manual) => {
-            const specs = getSpecs(manual);
-            const specsCount = specs.length;
-            const motoName = manual.motoId ? formatMotoName(motos.find((m) => String(m.id) === String(manual.motoId))) : 'Sin moto';
-            const typeBadge = {
-              owner: 'Manual Oficial',
-              workshop: 'Manual Taller',
-              diy: 'Guía DIY'
-            }[manual.manualType] || 'Manual';
-            const typeColor = {
-              owner: 'var(--color-primary)',
-              workshop: 'var(--color-secondary)',
-              diy: '#22c55e'
-            }[manual.manualType] || 'var(--color-text-secondary)';
+      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--color-card-border)' }}>
+              <th style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Tipo</th>
+              <th style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Título</th>
+              <th style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Moto</th>
+              <th style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Categoría</th>
+              <th style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', textAlign: 'right' }}>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {allManuals.length === 0 ? (
+              <tr>
+                <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                  {search || categoryFilter !== 'Todas'
+                    ? 'No hay manuales que coincidan con el filtro.'
+                    : 'No hay manuales registrados. Crea tu primer manual o guía de mantenimiento.'}
+                </td>
+              </tr>
+            ) : (
+              allManuals.map((manual) => {
+                const moto = motos.find((m) => String(m.id) === String(manual.motoId));
+                const motoName = moto ? formatMotoName(moto) : 'Sin moto';
+                const typeBadge = {
+                  owner: 'Manual Oficial',
+                  workshop: 'Manual Taller',
+                  diy: 'Guía DIY'
+                }[manual.manualType] || 'Manual';
+                const typeColor = {
+                  owner: 'var(--color-primary)',
+                  workshop: 'var(--color-secondary)',
+                  diy: '#22c55e'
+                }[manual.manualType] || 'var(--color-text-secondary)';
 
-            return (
-              <div key={manual.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ 
-                    display: 'inline-flex', 
-                    padding: '0.25rem 0.5rem', 
-                    borderRadius: '6px', 
-                    fontSize: '0.7rem', 
-                    fontWeight: 500, 
-                    color: 'white',
-                    backgroundColor: typeColor,
-                    minWidth: '100px',
-                    textAlign: 'center'
-                  }}>{typeBadge}</span>
-                  <span style={{ 
-                    display: 'inline-flex', 
-                    padding: '0.25rem 0.5rem', 
-                    borderRadius: '6px', 
-                    fontSize: '0.7rem', 
-                    marginLeft: '0.5rem',
-                    color: 'var(--color-text-secondary)'
-                  }}>{motoName}</span>
-                </div>
-                <strong style={{ display: 'block', color: 'var(--color-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{manual.title}</strong>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', flexWrap: 'wrap' }}>
-                  <span>{manual.category}</span>
-                  {manual.motoId && (!activeMotoId || String(manual.motoId) === String(activeMotoId)) && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <BookIcon width={12} height={12} style={{ opacity: 0.7, color: '#3b82f6' }} />
-                      {motoName}
-                    </span>
-                  )}
-                  {specsCount > 0 && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <WrenchIcon width={12} height={12} style={{ opacity: 0.7 }} />
-                      {specsCount} {specsCount === 1 ? 'par de apriete' : 'pares de apriete'}
-                    </span>
-                  )}
-                  {manual.steps?.length > 0 && (
-                    <span>{manual.steps.length} pasos</span>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
+                const stepsCount = manual.steps?.length || 0;
+                const doneCount = (manual.steps || []).filter(s => s.done).length;
+                const hasProgress = manual.manualType === 'diy' && stepsCount > 0;
+
+                return (
+                  <tr key={manual.id} style={{ borderBottom: '1px solid var(--color-card-border)' }}>
+                    <td style={{ padding: '0.75rem' }}>
+                      <span style={{ 
+                        display: 'inline-block', 
+                        padding: '0.2rem 0.5rem', 
+                        borderRadius: '4px', 
+                        fontSize: '0.7rem', 
+                        fontWeight: 600, 
+                        color: 'white',
+                        backgroundColor: typeColor
+                      }}>{typeBadge}</span>
+                    </td>
+                    <td style={{ padding: '0.75rem' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{manual.title}</div>
+                      {hasProgress && (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
+                          {doneCount} / {stepsCount} pasos
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '0.75rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>{motoName}</td>
+                    <td style={{ padding: '0.75rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>{manual.category || 'General'}</td>
+                    <td style={{ padding: '0.75rem', textAlign: 'right' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => setViewingManual(manual)}>Abrir</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingManual(manual); setShowForm(true); }}>
+                          <EditIcon width={14} height={14} />
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDelete(manual.id)}>
+                          <TrashIcon width={14} height={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Modal visor */}
