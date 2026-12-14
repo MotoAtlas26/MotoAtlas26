@@ -44,6 +44,7 @@ const getSpecs = (manual) => {
 export default function Manuales({ selectedMoto = null }) {
   const {
     getAllManuals,
+    getManual,
     saveManual,
     updateManual,
     deleteManual,

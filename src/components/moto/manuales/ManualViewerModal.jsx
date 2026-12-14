@@ -15,29 +15,41 @@ export default function ManualViewerModal({
 
   useEffect(() => {
     if (manual?.fileData) {
-      // Detectar si es base64 con data URI o solo base64
-      let base64Data = manual.fileData;
-      let contentType = manual.fileType || 'application/pdf';
+      // Soporte para Blob nativo o base64 antiguo
+      let { fileData: rawData, fileType: rawType } = manual;
+      let contentType = rawType || 'application/pdf';
 
-      if (base64Data.startsWith('data:')) {
-        const parts = base64Data.split(',');
+      // Si es Blob, crear URL directamente
+      if (rawData instanceof Blob) {
+        const url = URL.createObjectURL(rawData);
+        setBlobUrl(url);
+        // Limpiar cuando se cierra o cambia de manual
+        return () => URL.revokeObjectURL(url);
+      }
+
+      // Si es base64 antiguo (string), convertir a Blob
+      if (typeof rawData === 'string' && rawData.startsWith('data:')) {
+        const parts = rawData.split(',');
         const mimeMatch = parts[0].match(/:(.*?);/);
         if (mimeMatch) contentType = mimeMatch[1];
-        base64Data = parts[1];
+        const base64Data = parts[1];
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: contentType });
+        const url = URL.createObjectURL(blob);
+        setBlobUrl(url);
+        return () => URL.revokeObjectURL(url);
       }
 
-      // Convertir base64 a binario
-      const byteCharacters = atob(base64Data);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      // Si ya es un Blob URL string (empezando con blob:)
+      if (typeof rawData === 'string' && rawData.startsWith('blob:')) {
+        setBlobUrl(rawData);
+        return () => URL.revokeObjectURL(rawData);
       }
-      const byteArray = new Uint8Array(byteNumbers);
-      const blob = new Blob([byteArray], { type: contentType });
-      const url = URL.createObjectURL(blob);
-      setBlobUrl(url);
-
-      return () => URL.revokeObjectURL(url);
     }
   }, [manual]);
 
