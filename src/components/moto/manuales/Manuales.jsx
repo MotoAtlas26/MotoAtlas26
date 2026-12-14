@@ -5,6 +5,13 @@ import ManualForm from './ManualForm';
 import ManualViewerModal from './ManualViewerModal';
 import { useNavigate } from 'react-router-dom';
 
+// Formateo del nombre de la moto: [marca/modelo] + placa opcional
+const formatMotoName = (moto) => {
+  if (!moto) return 'Sin moto';
+  const name = [moto.brand || moto.marca, moto.model || moto.modelo].filter(Boolean).join(' ');
+  return `${name} ${moto.plate || moto.matricula ? `(${moto.plate || moto.matricula})` : ''}`;
+};
+
 // Estilo compartido para inputs y selects (modo oscuro compatible)
 const inputStyle = {
   background: 'var(--color-card, #16171B)',
