@@ -130,3 +130,14 @@
 - Rutas corregidas: /home, /settings, /mapContainer
 - SVG 800MT-X.svg en public/ para acceso directo
 - Export default corregido en Moto.jsx
+
+## 📚 Sistema de Manuales y Guías (Nuevo)
+- [c] ManualForm.jsx: Guardar PDF como Blob nativo (sin base64), mostrar nombre y tamaño
+- [c] Manuales.jsx: Cargar registro completo desde Dexie al abrir/editar (getManual)
+- [c] ManualViewerModal.jsx: Blob URL con URL.createObjectURL() + revocación al cerrar
+- [c] ManualViewerModal.jsx: Fallback <iframe> + <object> para compatibilidad
+- [c] ManualViewerModal.jsx: Botón "Abrir en nueva pestaña" (window.open)
+- [c] ManualViewerModal.jsx: Aviso "Sin PDF adjunto" cuando no hay fileData
+- [c] ManualViewerModal.jsx: Botón "Registrar mantenimiento" solo para tipo 'diy'
+- [c] Manuales.jsx: Orden tabla por prioridad (owner > workshop > diy) + alfabético español
+- [c] Build exitoso sin errores tras todos los cambios

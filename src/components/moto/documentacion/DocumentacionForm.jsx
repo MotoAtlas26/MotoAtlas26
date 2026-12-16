@@ -51,21 +51,21 @@ export const DocumentacionForm = ({
             </div>
           )}
           {selectedDocType.isInsurance && (
-            <div style={{ background: 'var(--color-secondary-light)', borderRadius: 'var(--radius-card)', padding: 'var(--space-3)', border: '1px solid var(--color-card-border)' }}>
+            <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.03)', borderRadius: '10px', padding: 'var(--space-3)', border: '1px solid var(--color-card-border)' }}>
               <h4 style={{ margin: '0 0 var(--space-3)', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <ShieldIcon size={20} /> Datos del Seguro
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
                 <div>
-                  <label className="form-label">Aseguradora</label>
+                  <label className="form-label" style={{ color: 'var(--color-text-secondary)' }}>Aseguradora</label>
                   <input type="text" value={formData.insurerName} onChange={e => setFormData(prev => ({ ...prev, insurerName: e.target.value }))} className="form-input" placeholder="Ej: MAPFRE, AXA, Allianz..." />
                 </div>
                 <div>
-                  <label className="form-label">Nº de Póliza</label>
+                  <label className="form-label" style={{ color: 'var(--color-text-secondary)' }}>Nº de Póliza</label>
                   <input type="text" value={formData.policyNumber} onChange={e => setFormData(prev => ({ ...prev, policyNumber: e.target.value }))} className="form-input" placeholder="Ej: POL-2024-123456" />
                 </div>
                 <div>
-                  <label className="form-label">Tel. Asistencia en Carretera</label>
+                  <label className="form-label" style={{ color: 'var(--color-text-secondary)' }}>Tel. Asistencia en Carretera</label>
                   <input type="tel" value={formData.assistancePhone} onChange={e => setFormData(prev => ({ ...prev, assistancePhone: e.target.value }))} className="form-input" placeholder="Ej: 900 123 456" />
                 </div>
               </div>
