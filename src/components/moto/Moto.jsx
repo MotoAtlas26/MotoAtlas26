@@ -12,7 +12,7 @@ import Documentacion from './Documentacion'
 import { MotoDashboard } from './MotoDashboard'
 import { Facturas } from './Facturas'
 import Manuales from './manuales/Manuales'
-import { TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, ShieldIcon, BookIcon } from '../shared/Icons'
+import { TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, BookIcon, DocumentIcon } from '../shared/Icons'
 
 export const Moto = () => {
   const { selectedMoto, saveSetting } = useGPX()
@@ -46,7 +46,7 @@ export const Moto = () => {
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },
     { id: 'facturas', label: 'Facturas', icon: FileTextIcon },
     { id: 'mantenimiento', label: 'Mantenimiento', icon: WrenchIcon },
-    { id: 'documentacion', label: 'Documentación', icon: ShieldIcon },
+    { id: 'documentacion', label: 'Documentación', icon: DocumentIcon },
     { id: 'manuales', label: 'Manuales', icon: BookIcon },
   ]
 

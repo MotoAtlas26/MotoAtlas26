@@ -319,6 +319,15 @@ export const BookIcon = ({ size = 24, color = 'currentColor' }) => (
   </svg>
 )
 
+export const DocumentIcon = ({ size = 24, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="6" y="3" width="12" height="15" rx="2" />
+    <path d="M18 3h2v2h-2" />
+    <line x1="6" y1="8" x2="18" y2="8" />
+    <line x1="6" y1="13" x2="18" y2="13" />
+  </svg>
+)
+
 export const XIcon = ({ size = 24, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="6" x2="6" y2="18" />
