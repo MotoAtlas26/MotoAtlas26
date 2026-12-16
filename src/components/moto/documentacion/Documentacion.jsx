@@ -106,12 +106,12 @@ export const Documentacion = () => {
   })
   const [saving, setSaving] = useState(false)
 
-  // Load motos from garage
+  // Load motos from garage (sorted alphabetically by visible text)
   const loadMotos = useCallback(async () => {
-    const motosData = await getMotorcycles()
+    const motosData = await getAllMotorcyclesSorted()
     setMotos(motosData || [])
     return motosData
-  }, [getMotorcycles])
+  }, [getAllMotorcyclesSorted])
 
   // Load documents
   const loadDocuments = useCallback(async () => {
@@ -322,9 +322,9 @@ export const Documentacion = () => {
     }
   }
 
-  // Compute sorted motos for filter dropdown
+  // Compute sorted motos for filter dropdown (alphabetically by visible text in Spanish)
   const sortedMotos = useMemo(() => {
-   return [...motos].sort((a, b) => String(getOptionLabel(a.nombre)).localeCompare(String(getOptionLabel(b.nombre)), 'es', { sensitivity: 'base' }))
+   return [...motos].sort((a, b) => String(getOptionLabel(a)).localeCompare(String(getOptionLabel(b)), 'es', { sensitivity: 'base' }))
   }, [motos])
 
   return (

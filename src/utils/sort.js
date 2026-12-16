@@ -10,12 +10,14 @@ export const sortAlphabetically = (items, getLabel) => {
 /**
  * Extrae una etiqueta legible de un item para usar en comparaciones.
  * - Si es string, lo devuelve directamente.
+ * - Si es null/undefined, devuelve cadena vacía.
  * - Si es objeto moto, combina marca/modelo y añade matrícula si la tiene.
  * - Para cualquier otro objeto usa label/name/title.
  */
 export const getOptionLabel = (item) => {
+  if (item == null) return '';
   if (typeof item === 'string') return item;
-  if (item && typeof item === 'object') {
+  if (typeof item === 'object') {
     // Caso de objeto moto: combina marca/modelo y añade matrícula
     const brand = item.brand || item.marca;
     const model = item.model || item.modelo;

@@ -91,6 +91,11 @@ export function useDatabase() {
     return await db.getAllMotorcycles()
   }, [])
 
+  // Get all motorcycles sorted alphabetically by visible text in Spanish
+  const getAllMotorcyclesSorted = useCallback(async () => {
+    return await db.getAllMotorcyclesSorted()
+  }, [])
+
   const saveMotorcycle = useCallback(async (data) => {
     return await db.addMotorcycle(data)
   }, [])
@@ -358,6 +363,7 @@ export function useDatabase() {
     saveDocumentType,
     updateDocumentType,
     deleteDocumentType,
+    getAllMotorcyclesSorted,
     // Manuals
     saveManual,
     getManual,

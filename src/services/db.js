@@ -714,6 +714,16 @@ export class MotoAtlas26DB extends Dexie {
     return await this.motorcycles.orderBy('createdAt').reverse().toArray()
   }
 
+  // Get all motorcycles sorted alphabetically by visible text (brand + model + plate) in Spanish
+  async getAllMotorcyclesSorted() {
+    const motos = await this.motorcycles.orderBy('createdAt').reverse().toArray()
+    return motos.sort((a, b) => {
+      const labelA = [a.brand || a.marca, a.model || a.modelo].filter(Boolean).join(' ') + (a.plate || a.matricula ? ` (${a.plate || a.matricula})` : '')
+      const labelB = [b.brand || b.marca, b.model || b.modelo].filter(Boolean).join(' ') + (b.plate || b.matricula ? ` (${b.plate || b.matricula})` : '')
+      return labelA.localeCompare(labelB, 'es', { sensitivity: 'base' })
+    })
+  }
+
   async addMotorcycle(data) {
     return await this.motorcycles.add({
       ...data,
