@@ -1,6 +1,6 @@
 import React from 'react'
 import { formatDate, formatFileSize } from '../../../utils/formatters'
-import { TrashIcon, EditIcon, EyeIcon, DownloadIcon, CalendarIcon, PhoneIcon, ShieldIcon, FileIcon, UploadIcon } from '../../shared/Icons'
+import { TrashIcon, EditIcon, EyeIcon, CalendarIcon, FileIcon, UploadIcon } from '../../shared/Icons'
 
 const isPDF = (mime) => mime === 'application/pdf'
 const isImage = (mime) => mime?.startsWith('image/')
@@ -96,26 +96,6 @@ export const DocumentacionList = ({
                   <span style={{ fontSize: '0.85rem', fontWeight: 500, color: status?.color || 'var(--color-text-primary)' }}>
                     {status?.label || formatDate(doc.expirationDate)}
                   </span>
-                </div>
-              )}
-
-              {doc.docType === 'insurance' && doc.assistancePhone && (
-                <a href={`tel:${doc.assistancePhone}`} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>
-                  <PhoneIcon size={14} style={{ flexShrink: 0 }} /> {doc.assistancePhone}
-                </a>
-              )}
-
-              {doc.policyNumber && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                  <FileIcon size={12} style={{ flexShrink: 0 }} />
-                  Póliza: {doc.policyNumber}
-                </div>
-              )}
-
-              {doc.insurerName && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                  <ShieldIcon size={12} style={{ flexShrink: 0 }} />
-                  {doc.insurerName}
                 </div>
               )}
 
