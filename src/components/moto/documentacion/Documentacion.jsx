@@ -181,6 +181,11 @@ export const Documentacion = () => {
     })
   }, [documents])
 
+  // Sorted document types alphabetically in Spanish
+  const sortedDocumentTypes = useMemo(() => {
+    return [...documentTypes].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+  }, [documentTypes])
+
   // Filtered documents based on moto filter
   const filteredDocuments = useMemo(() => {
     let docs = documents
