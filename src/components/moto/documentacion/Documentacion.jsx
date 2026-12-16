@@ -92,6 +92,10 @@ export const Documentacion = () => {
   const [showForm, setShowForm] = useState(false)
   const [editingDoc, setEditingDoc] = useState(null)
   const [viewerDoc, setViewerDoc] = useState(null)
+
+  // Safe label extraction to prevent undefined errors with localeCompare
+  const getLabel = (item) => typeof item === 'string' ? item : String(item?.label || item?.name || item?.title || '')
+
   const [formData, setFormData] = useState({
     motoId: selectedMoto || '',
     docType: 'itv',
@@ -177,13 +181,13 @@ export const Documentacion = () => {
       // Same priority: sort alphabetically by title in Spanish
       const titleA = a.title || ''
       const titleB = b.title || ''
-      return titleA.localeCompare(titleB, 'es', { sensitivity: 'base' })
+      return getLabel(titleA).localeCompare(getLabel(titleB), 'es', { sensitivity: 'base' })
     })
   }, [documents])
 
   // Sorted document types alphabetically in Spanish
   const sortedDocumentTypes = useMemo(() => {
-    return [...documentTypes].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+   return [...documentTypes].sort((a, b) => getLabel(a.name).localeCompare(getLabel(b.name), 'es', { sensitivity: 'base' }))
   }, [documentTypes])
 
   // Filtered documents based on moto filter
@@ -323,7 +327,7 @@ export const Documentacion = () => {
 
   // Compute sorted motos for filter dropdown
   const sortedMotos = useMemo(() => {
-    return [...motos].sort((a, b) => a.nombre.localeCompare(b.nombre))
+   return [...motos].sort((a, b) => getLabel(a.nombre).localeCompare(getLabel(b.nombre)))
   }, [motos])
 
   return (
