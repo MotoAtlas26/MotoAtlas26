@@ -78,11 +78,12 @@ export const DocumentacionList = ({
               <span style={{
                 fontSize: '0.7rem',
                 fontWeight: 600,
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-full)',
-                background: status?.bg || 'var(--color-secondary-light)',
-                color: status?.color || 'var(--color-text-secondary)',
-                textTransform: 'uppercase'
+                padding: '0.2rem 0.5rem',
+                borderRadius: '4px',
+                whiteSpace: 'nowrap',
+                background: docType.code === 'insurance' ? 'var(--color-secondary)' : (docType.code === 'itv' ? 'var(--color-primary)' : 'rgba(255, 255, 255, 0.92)'),
+                color: docType.code === 'insurance' || docType.code === 'itv' ? '#ffffff' : 'var(--color-secondary)',
+                border: docType.code !== 'insurance' && docType.code !== 'itv' ? '1px solid var(--color-secondary)' : 'none'
               }}>
                 {docType.name}
               </span>
@@ -125,13 +126,13 @@ export const DocumentacionList = ({
             )}
 
             <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-card-border)' }}>
-              <button className="btn-outline btn-sm" onClick={() => onView(doc)} style={{ flex: 1 }}>
+              <button className="btn btn-primary btn-sm" onClick={() => onView(doc)} style={{ flex: 1 }}>
                 <EyeIcon size={14} style={{ marginRight: 'var(--space-1)' }} /> Ver
               </button>
-              <button className="btn-outline btn-sm" onClick={() => onEdit(doc)} style={{ flex: 1 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => onEdit(doc)} style={{ flex: 1 }}>
                 <EditIcon size={14} style={{ marginRight: 'var(--space-1)' }} /> Editar
               </button>
-              <button className="btn-danger btn-sm" onClick={() => onDelete(doc.id)} style={{ flex: 1 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => onDelete(doc.id)} style={{ flex: 1 }}>
                 <TrashIcon size={14} style={{ marginRight: 'var(--space-1)' }} /> Eliminar
               </button>
             </div>
