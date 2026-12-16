@@ -57,9 +57,10 @@ const ExpirationBadge = ({ label, days }) => {
       padding: 'var(--space-1) var(--space-2)',
       borderRadius: 'var(--radius-full)',
       fontSize: '0.8rem',
-      fontWeight: 600,
+      fontWeight: 700,
       background: bg,
-      color
+      color: color,
+      border: `1px solid ${color}`
     }}>
       {label}
     </span>
