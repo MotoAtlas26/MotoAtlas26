@@ -23,9 +23,9 @@ const getDaysUntil = (dateStr) => {
 
 const getExpirationStatus = (days) => {
   if (days === null) return { label: 'Sin fecha', color: 'var(--color-text-secondary)', bg: 'var(--color-secondary-light)' }
-  if (days < 0) return { label: `Caducado (${Math.abs(days)} días)`, color: 'var(--color-error)', bg: 'rgba(239, 68, 68, 0.1)' }
-  if (days <= 30) return { label: `${days} días`, color: 'var(--color-secondary)', bg: 'rgba(245, 158, 11, 0.1)' }
-  return { label: `${days} días`, color: 'var(--color-success)', bg: 'rgba(34, 197, 94, 0.1)' }
+  if (days < 0) return { label: `Caducado (${Math.abs(days)} días)`, color: 'var(--color-primary)', bg: 'rgba(239, 68, 68, 0.1)' }
+  if (days <= 30) return { label: `${days} días`, color: 'var(--color-primary)', bg: 'rgba(59, 130, 246, 0.15)' }
+  return { label: `${days} días`, color: 'var(--color-secondary)', bg: 'rgba(255, 255, 255, 0.92)' }
 }
 
 const AlertCard = ({ icon, title, children, variant = 'primary' }) => (
@@ -55,12 +55,13 @@ const ExpirationBadge = ({ label, days }) => {
       alignItems: 'center',
       gap: 'var(--space-1)',
       padding: 'var(--space-1) var(--space-2)',
-      borderRadius: 'var(--radius-full)',
+      borderRadius: '8px',
       fontSize: '0.8rem',
-      fontWeight: 700,
+      fontWeight: 600,
+      whiteSpace: 'nowrap',
       background: bg,
       color: color,
-      border: `1px solid ${color}`
+      border: '1px solid'
     }}>
       {label}
     </span>
