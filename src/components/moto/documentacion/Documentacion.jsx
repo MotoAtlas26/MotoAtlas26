@@ -316,16 +316,6 @@ export const Documentacion = () => {
         {insuranceDoc && (
           <AlertCard icon="📞" title="Asistencia en Carretera" variant="primary">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
-              <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
-                <ShieldIcon size={14} style={{ verticalAlign: 'middle', marginRight: 'var(--space-1)' }} />
-                {insuranceDoc.insurerName || 'Aseguradora'}
-              </span>
-              {insuranceDoc.policyNumber && (
-                <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
-                  <FileIcon size={14} style={{ verticalAlign: 'middle', marginRight: 'var(--space-1)' }} />
-                  Póliza: {insuranceDoc.policyNumber}
-                </span>
-              )}
               <a href={`tel:${insuranceDoc.assistancePhone}`} className="btn btn-primary" style={{ marginTop: 'var(--space-1)' }}>
                 <PhoneIcon size={16} style={{ marginRight: 'var(--space-1)' }} /> Llamar Asistencia
               </a>
