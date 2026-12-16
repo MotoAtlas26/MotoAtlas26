@@ -11,6 +11,7 @@ import { SectionHeader } from '../../shared'
 import { MantenimientoForm } from './MantenimientoForm'
 import { MantenimientoList } from './MantenimientoList'
 import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
+import { sortOptionsAlphabetically, getOptionLabel } from '../../../utils/sort'
 
 export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
   const { selectedMoto: contextMoto } = useGPX()
@@ -34,15 +35,7 @@ export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
 
   // Filtro de moto - ordenado alfabéticamente en español
   const sortedMotos = useMemo(() => {
-    return [...motosList].sort((a, b) => {
-      const nameA = [a.brand || a.marca || a.name || a.nombre, a.model || a.modelo].filter(Boolean).join(' ')
-      const plateA = a.plate || a.matricula
-      const labelA = plateA ? `${nameA} (${plateA})` : nameA
-      const nameB = [b.brand || b.marca || b.name || b.nombre, b.model || b.modelo].filter(Boolean).join(' ')
-      const plateB = b.plate || b.matricula
-      const labelB = plateB ? `${nameB} (${plateB})` : nameB
-      return labelA.localeCompare(labelB, 'es')
-    })
+    return sortOptionsAlphabetically(motosList, getOptionLabel)
   }, [motosList])
 
   // Cargar motos reales del garaje

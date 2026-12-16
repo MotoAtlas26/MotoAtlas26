@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal } from '../../shared/Modal'
 import { useGPX } from '../../../context/GPXContext'
 import { useDatabase } from '../../../hooks/useDatabase'
@@ -8,6 +8,7 @@ import { SettingsIcon } from '../../shared/Icons'
 import { FacturaForm } from './FacturaForm'
 import { FacturaList } from './FacturaList'
 import { FacturaViewerModal } from './FacturaViewerModal'
+import { sortOptionsAlphabetically, getOptionLabel } from '../../../utils/sort'
 
 export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   const { selectedMoto: contextMoto } = useGPX()
@@ -28,6 +29,7 @@ export const Facturas = ({ motos: propsMotos, selectedMoto: propsMoto }) => {
   const [editingInvoice, setEditingInvoice] = useState(null)
   const [motos, setMotos] = useState(propsMotos || [])
   const [workshops, setWorkshops] = useState([])
+  const sortedMotos = useMemo(() => sortOptionsAlphabetically(motos, getOptionLabel), [motos, getOptionLabel])
 
   const loadMotos = useCallback(async () => {
     const motosData = await getMotorcycles()

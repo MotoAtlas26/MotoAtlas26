@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useDatabase } from '../../../hooks/useDatabase';
 import { PlusIcon, BookIcon, WrenchIcon, TrashIcon, EditIcon, EyeIcon, SettingsIcon } from '../../shared/Icons';
 import ManualForm from './ManualForm';
 import ManualViewerModal from './ManualViewerModal';
 import { useNavigate } from 'react-router-dom';
+import { sortOptionsAlphabetically, getOptionLabel } from '../../../utils/sort';
 
 // Formateo del nombre de la moto: [marca/modelo] + placa opcional
 const formatMotoName = (moto) => {
@@ -119,7 +120,7 @@ export default function Manuales({ selectedMoto = null }) {
     const typeA = typeOrder[a.manualType] || 4;
     const typeB = typeOrder[b.manualType] || 4;
     if (typeA !== typeB) return typeA - typeB;
-    return String(a.title || '').localeCompare(String(b.title || ''), 'es', { sensitivity: 'base' });
+    return String(getOptionLabel(a.title || '')).localeCompare(String(getOptionLabel(b.title || '')), 'es', { sensitivity: 'base' });
   });
 
   const diyGuides = sortedManuals.filter((m) => {
@@ -248,12 +249,9 @@ export default function Manuales({ selectedMoto = null }) {
           className="form-select"
         >
           <option value="">Todas las motos</option>
-          {motos
-            .slice()
-            .sort((a, b) => `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`, 'es'))
-            .map((m) => (
+          {sortOptionsAlphabetically(motos, getOptionLabel).map((m) => (
               <option key={m.id} value={m.id}>
-                {m.brand} {m.model} {m.plate ? `(${m.plate})` : ''}
+                {getOptionLabel(m)}
               </option>
             ))}
         </select>

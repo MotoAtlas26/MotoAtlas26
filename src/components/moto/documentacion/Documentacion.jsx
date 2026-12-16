@@ -8,7 +8,7 @@ import { DocumentacionForm } from './DocumentacionForm'
 import { DocumentacionViewer } from './DocumentacionViewer'
 import { DocumentacionList } from './DocumentacionList'
 import { useNavigate } from 'react-router-dom'
-import { sortAlphabetically } from '../../../utils/sort'
+import { sortAlphabetically, getOptionLabel, sortOptionsAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
 
 const getDaysUntil = (dateStr) => {
@@ -92,9 +92,6 @@ export const Documentacion = () => {
   const [showForm, setShowForm] = useState(false)
   const [editingDoc, setEditingDoc] = useState(null)
   const [viewerDoc, setViewerDoc] = useState(null)
-
-  // Safe label extraction to prevent undefined errors with localeCompare
-  const getLabel = (item) => typeof item === 'string' ? item : String(item?.label || item?.name || item?.title || '')
 
   const [formData, setFormData] = useState({
     motoId: selectedMoto || '',
@@ -181,13 +178,13 @@ export const Documentacion = () => {
       // Same priority: sort alphabetically by title in Spanish
       const titleA = a.title || ''
       const titleB = b.title || ''
-      return getLabel(titleA).localeCompare(getLabel(titleB), 'es', { sensitivity: 'base' })
+      return String(getOptionLabel(titleA)).localeCompare(String(getOptionLabel(titleB)), 'es', { sensitivity: 'base' })
     })
   }, [documents])
 
   // Sorted document types alphabetically in Spanish
   const sortedDocumentTypes = useMemo(() => {
-   return [...documentTypes].sort((a, b) => getLabel(a.name).localeCompare(getLabel(b.name), 'es', { sensitivity: 'base' }))
+   return [...documentTypes].sort((a, b) => String(getOptionLabel(a.name)).localeCompare(String(getOptionLabel(b.name)), 'es', { sensitivity: 'base' }))
   }, [documentTypes])
 
   // Filtered documents based on moto filter
@@ -327,7 +324,7 @@ export const Documentacion = () => {
 
   // Compute sorted motos for filter dropdown
   const sortedMotos = useMemo(() => {
-   return [...motos].sort((a, b) => getLabel(a.nombre).localeCompare(getLabel(b.nombre)))
+   return [...motos].sort((a, b) => String(getOptionLabel(a.nombre)).localeCompare(String(getOptionLabel(b.nombre)), 'es', { sensitivity: 'base' }))
   }, [motos])
 
   return (
