@@ -23,29 +23,32 @@ const getDaysUntil = (dateStr) => {
 
 const getExpirationStatus = (days) => {
   if (days === null) return { label: 'Sin fecha', color: 'var(--color-text-secondary)', bg: 'var(--color-secondary-light)' }
-  if (days < 0) return { label: `Caducado (${Math.abs(days)} días)`, color: '#ffffff', bg: 'var(--color-error)' }
-  if (days <= 30) return { label: `${days} días`, color: '#111318', bg: 'var(--color-primary)' }
-  return { label: `${days} días`, color: '#ffffff', bg: 'var(--color-secondary)', border: '1px solid var(--color-secondary)' }
+  if (days < 0) return { label: 'Caducado (' + Math.abs(days) + ' días)', color: '#ffffff', bg: 'var(--color-error)' }
+  if (days <= 30) return { label: days + ' días', color: '#111318', bg: 'var(--color-primary)' }
+  return { label: days + ' días', color: '#ffffff', bg: 'var(--color-secondary)', border: '1px solid var(--color-secondary)' }
 }
 
-const AlertCard = ({ icon, title, children, variant = 'primary' }) => (
-  <div style={{
-    background: 'var(--color-card)',
-    border: '1px solid var(--color-card-border)',
-    borderRadius: 'var(--radius-card)',
-    padding: 'var(--space-4)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-3)',
-    borderLeft: `4px solid var(--color-${variant})`
-  }}>
-    <span style={{ fontSize: '1.5rem' }}>{icon}</span>
-    <div style={{ flex: 1 }}>
-      <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{title}</div>
-      {children}
+const AlertCard = ({ icon, title, children, variant = 'primary' }) => {
+  const borderColor = variant === 'primary' ? 'var(--color-primary)' : 'var(--color-secondary)'
+  return (
+    <div style={{
+      background: 'var(--color-card)',
+      border: '1px solid var(--color-card-border)',
+      borderRadius: 'var(--radius-card)',
+      padding: 'var(--space-4)',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 'var(--space-3)',
+      borderLeft: '4px solid ' + borderColor
+    }}>
+      <span style={{ fontSize: '1.5rem' }}>{icon}</span>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{title}</div>
+        {children}
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 const ExpirationBadge = ({ label, days }) => {
   const { color, bg } = getExpirationStatus(days)
@@ -146,15 +149,6 @@ export const Documentacion = () => {
     loadDocTypes()
   }, [getAllDocumentTypes, formData.docType])
 
-  // Find insurance doc for roadside assistance card
-  const insuranceDoc = documents.find(d => d.docType === 'insurance' && d.assistancePhone)
-  const itvDoc = documents.find(d => d.docType === 'itv' && d.expirationDate)
-  const insuranceExpirationDoc = documents.find(d => d.docType === 'insurance' && d.expirationDate)
-
-  // Sorted lists for dropdowns (alphabetical in Spanish)
-  const sortedMotos = useMemo(() => sortAlphabetically(motos, formatMotoName), [motos])
-  const sortedDocumentTypes = useMemo(() => sortAlphabetically(documentTypes, (t) => t.name), [documentTypes])
-
   // Priority order for document types
   const documentPriority = {
     'itv': 1,
@@ -186,6 +180,25 @@ export const Documentacion = () => {
       return titleA.localeCompare(titleB, 'es', { sensitivity: 'base' })
     })
   }, [documents])
+
+  // Filtered documents based on moto filter
+  const filteredDocuments = useMemo(() => {
+    let docs = documents
+    if (filterMotoId && filterMotoId !== 'all') {
+      docs = docs.filter(d => String(d.motoId) === String(filterMotoId))
+    }
+    if (filterType) {
+      docs = docs.filter(d => d.docType === filterType)
+    }
+    return docs
+  }, [documents, filterMotoId, filterType])
+
+  // Find insurance doc for roadside assistance card (from filtered documents)
+  const filteredInsuranceDoc = useMemo(() => filteredDocuments.find(d => d.docType === 'insurance' && d.assistancePhone), [filteredDocuments])
+  // Find ITV doc for expiration card (from filtered documents)
+  const filteredItvDoc = useMemo(() => filteredDocuments.find(d => d.docType === 'itv' && d.expirationDate), [filteredDocuments])
+  // Find insurance expiration doc (from filtered documents)
+  const filteredInsuranceExpirationDoc = useMemo(() => filteredDocuments.find(d => d.docType === 'insurance' && d.expirationDate), [filteredDocuments])
 
   // Cerrar formulario si no hay motos y se estaba editando/creando
   useEffect(() => {
@@ -238,15 +251,13 @@ export const Documentacion = () => {
     } catch (err) {
       console.error('Error guardando documento:', err)
       alert('Error al guardar el documento: ' + err.message)
-    } finally {
-      setSaving(false)
     }
   }
 
   const resetForm = () => {
     setFormData({
-      motoId: '',
-      docType: '',
+      motoId: selectedMoto || '',
+      docType: 'itv',
       title: '',
       expirationDate: '',
       policyNumber: '',
@@ -255,11 +266,15 @@ export const Documentacion = () => {
       notes: '',
       file: null
     })
-    setEditingDoc(null)
-    setShowForm(false)
+    setSaving(false)
+  }
+
+  const handleView = (doc) => {
+    setViewerDoc(doc)
   }
 
   const handleEdit = (doc) => {
+    setEditingDoc(doc)
     setFormData({
       motoId: doc.motoId,
       docType: doc.docType,
@@ -271,60 +286,44 @@ export const Documentacion = () => {
       notes: doc.notes || '',
       file: null
     })
-    setEditingDoc(doc)
     setShowForm(true)
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este documento?')) return
-    await deleteMotoDocument(id)
-    loadDocuments()
+  const handleDelete = async (doc) => {
+    if (confirm('¿Estás seguro de eliminar este documento?')) {
+      try {
+        await deleteMotoDocument(doc.id)
+        loadDocuments()
+      } catch (err) {
+        console.error('Error eliminando documento:', err)
+        alert('Error al eliminar el documento: ' + err.message)
+      }
+    }
   }
 
-  const handleView = (doc) => setViewerDoc(doc)
-  const closeViewer = () => setViewerDoc(null)
+  const closeViewer = () => {
+    setViewerDoc(null)
+  }
 
   const downloadFile = (doc) => {
-    if (!doc.fileDataUrl) return
-    const a = document.createElement('a')
-    a.href = doc.fileDataUrl
-    a.download = doc.fileName || `documento-${doc.id}`
-    a.click()
+    // Trigger download
+    const url = doc.fileDataUrl || doc.fileName
+    if (url) {
+      const a = document.createElement('a')
+      a.href = url
+      a.download = doc.fileName || 'documento'
+      a.click()
+    }
   }
 
-  // Empty state when no motorcycles
-  if (motos.length === 0) {
-    return (
-      <div className="card" style={{ padding: '2rem', textAlign: 'center', background: 'rgba(251, 191, 36, 0.1)', borderColor: 'rgba(251, 191, 36, 0.3)' }}>
-        <SettingsIcon size={48} style={{ color: 'var(--color-primary)', marginBottom: '1rem' }} />
-        <h3 style={{ margin: '0 0 0.5rem', color: 'var(--color-text-primary)' }}>No hay motos en el garaje</h3>
-        <p style={{ margin: '0 0 1.5rem', color: 'var(--color-text-secondary)' }}>
-          Registra primero una moto en <strong>Configuración → Listados</strong> para poder asociarle documentos (ITV, Seguro, Permiso, etc.)
-        </p>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => navigate('/settings?tab=listados&list=motos')}
-        >
-          <SettingsIcon width={16} height={16} style={{ marginRight: '0.5rem' }} /> Ir al Garaje
-        </button>
-      </div>
-    )
-  }
+  // Compute sorted motos for filter dropdown
+  const sortedMotos = useMemo(() => {
+    return [...motos].sort((a, b) => a.nombre.localeCompare(b.nombre))
+  }, [motos])
 
   return (
     <>
-      <SectionHeader
-        title="Guantera Digital"
-        subtitle="Documentación de tus motos: ITV, Seguro, Permiso, Manuales y más"
-        actions={
-          motos.length > 0 && !showForm && (
-            <button className="btn btn-primary" onClick={() => { resetForm(); setShowForm(true); }}>
-              <UploadIcon size={18} style={{ marginRight: 'var(--space-1)' }} /> Añadir Documento
-            </button>
-          )
-        }
-      />
+      <SectionHeader title="Documentos" subtitle="Gestión de documentación de motos" />
 
       {/* Add/Edit Form Card - Inline below header */}
       {showForm && (
@@ -341,54 +340,6 @@ export const Documentacion = () => {
           />
         </div>
       )}
-
-      {/* Quick Access Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
-        {/* Roadside Assistance */}
-        {insuranceDoc && (
-          <AlertCard icon="📞" title="Asistencia en Carretera" variant="primary">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
-              <a href={`tel:${insuranceDoc.assistancePhone}`} className="btn btn-primary" style={{ marginTop: 'var(--space-1)' }}>
-                <PhoneIcon size={16} style={{ marginRight: 'var(--space-1)' }} /> Llamar Asistencia
-              </a>
-            </div>
-          </AlertCard>
-        )}
-
-        {/* Expiration Traffic Lights */}
-        <AlertCard icon="⏰" title="Próximos Vencimientos" variant="secondary">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <CalendarIcon size={16} style={{ color: 'var(--color-primary)' }} />
-                <span>Próxima ITV</span>
-              </span>
-              {itvDoc ? (
-                <ExpirationBadge 
-                  label={`${getExpirationStatus(getDaysUntil(itvDoc.expirationDate)).label} (${formatDate(itvDoc.expirationDate)})`} 
-                  days={getDaysUntil(itvDoc.expirationDate)} 
-                />
-              ) : (
-                <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
-              )}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <ShieldIcon size={16} style={{ color: 'var(--color-secondary)' }} />
-                <span>Renovación Seguro</span>
-              </span>
-              {insuranceExpirationDoc ? (
-                <ExpirationBadge 
-                  label={`${getExpirationStatus(getDaysUntil(insuranceExpirationDoc.expirationDate)).label} (${formatDate(insuranceExpirationDoc.expirationDate)})`} 
-                  days={getDaysUntil(insuranceExpirationDoc.expirationDate)} 
-                />
-              ) : (
-                <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
-              )}
-            </div>
-          </div>
-        </AlertCard>
-      </div>
 
       {/* Filters */}
       <div style={{
@@ -427,6 +378,55 @@ export const Documentacion = () => {
           </select>
         </div>
       </div>
+
+      {/* Quick Access Cards - Conditional on moto filter, hidden when "Todas las motos" */}
+      {filterMotoId !== 'all' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+          {/* Roadside Assistance - filtered by moto */}
+          {filteredInsuranceDoc && (
+            <AlertCard icon="📞" title="Asistencia en Carretera" variant="primary">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center', marginTop: 'var(--space-2)' }}>
+                <a href={`tel:${filteredInsuranceDoc.assistancePhone}`} className="btn btn-primary" style={{ marginTop: 'var(--space-1)' }}>
+                  <PhoneIcon size={16} style={{ marginRight: 'var(--space-1)' }} /> Llamar Asistencia
+                </a>
+              </div>
+            </AlertCard>
+          )}
+          {/* Expiration Traffic Lights - filtered by moto */}
+          <AlertCard icon="⏰" title="Próximos Vencimientos" variant="secondary">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <CalendarIcon size={16} style={{ color: 'var(--color-primary)' }} />
+                  <span>Próxima ITV</span>
+                </span>
+                {filteredItvDoc ? (
+                  <ExpirationBadge 
+                    label={getExpirationStatus(getDaysUntil(filteredItvDoc.expirationDate)).label + " (" + formatDate(filteredItvDoc.expirationDate) + ")"} 
+                    days={getDaysUntil(filteredItvDoc.expirationDate)} 
+                  />
+                ) : (
+                  <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
+                )}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <ShieldIcon size={16} style={{ color: 'var(--color-secondary)' }} />
+                  <span>Renovación Seguro</span>
+                </span>
+                {filteredInsuranceExpirationDoc ? (
+                  <ExpirationBadge
+                    label={getExpirationStatus(getDaysUntil(filteredInsuranceExpirationDoc.expirationDate)).label + " (" + formatDate(filteredInsuranceExpirationDoc.expirationDate) + ")"} 
+                    days={getDaysUntil(filteredInsuranceExpirationDoc.expirationDate)} 
+                  />
+                ) : (
+                  <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
+                )}
+              </div>
+            </div>
+          </AlertCard>
+        </div>
+      )}
 
       {/* Document Viewer Modal */}
       <Modal isOpen={!!viewerDoc} onClose={closeViewer} title={viewerDoc?.title || 'Ver Documento'} size="xl">
