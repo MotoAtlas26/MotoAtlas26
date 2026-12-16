@@ -46,7 +46,7 @@ export const Moto = () => {
     { id: 'dashboard', label: 'Resumen', icon: HomeIcon },
     { id: 'facturas', label: 'Facturas', icon: FileTextIcon },
     { id: 'mantenimiento', label: 'Mantenimiento', icon: WrenchIcon },
-    { id: 'documentacion', label: 'Documentación', icon: DocumentIcon },
+    { id: 'documentacion', label: 'Documentación', icon: DocumentIcon, color: 'currentColor' },
     { id: 'manuales', label: 'Manuales', icon: BookIcon },
   ]
 

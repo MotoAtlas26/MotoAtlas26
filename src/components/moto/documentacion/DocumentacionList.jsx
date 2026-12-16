@@ -17,9 +17,9 @@ const getDaysUntil = (dateStr) => {
 
 const getExpirationStatus = (days) => {
   if (days === null) return { label: 'Sin fecha', color: 'var(--color-text-secondary)', bg: 'var(--color-secondary-light)' }
-  if (days < 0) return { label: `Caducado (${Math.abs(days)} días)`, color: 'var(--color-error)', bg: 'rgba(239, 68, 68, 0.1)' }
-  if (days <= 30) return { label: `${days} días`, color: 'var(--color-secondary)', bg: 'rgba(245, 158, 11, 0.1)' }
-  return { label: `${days} días`, color: 'var(--color-success)', bg: 'rgba(34, 197, 94, 0.1)' }
+  if (days < 0) return { label: `Caducado (${Math.abs(days)} días)`, color: '#ffffff', bg: 'var(--color-error)' }
+  if (days <= 30) return { label: `${days} días`, color: '#111318', bg: 'var(--color-primary)' }
+  return { label: `${days} días`, color: '#ffffff', bg: 'var(--color-secondary)', border: '1px solid var(--color-secondary)' }
 }
 
 export const DocumentacionList = ({

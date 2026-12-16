@@ -210,7 +210,7 @@ export default function ManualViewerModal({
                     gap: '0.65rem',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '8px',
-                    background: step.done ? 'rgba(34, 197, 94, 0.08)' : 'rgba(255,255,255,0.02)',
+                    background: step.done ? 'var(--color-secondary-light)' : 'var(--color-card-border)',
                     border: '1px solid var(--color-card-border)',
                     cursor: 'pointer',
                     textDecoration: step.done ? 'line-through' : 'none',
@@ -284,7 +284,7 @@ export default function ManualViewerModal({
         )}
 
         {registeredMsg && (
-          <div style={{ padding: '0.65rem 0.9rem', borderRadius: '8px', background: 'rgba(34, 197, 94, 0.15)', color: '#4ade80', marginBottom: '1rem', fontSize: '0.875rem' }}>
+          <div style={{ padding: '0.65rem 0.9rem', borderRadius: '8px', background: 'var(--color-secondary-light)', color: '#ffffff', marginBottom: '1rem', fontSize: '0.875rem' }}>
             {registeredMsg}
           </div>
         )}
