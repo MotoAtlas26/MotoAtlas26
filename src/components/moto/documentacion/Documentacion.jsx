@@ -155,6 +155,38 @@ export const Documentacion = () => {
   const sortedMotos = useMemo(() => sortAlphabetically(motos, formatMotoName), [motos])
   const sortedDocumentTypes = useMemo(() => sortAlphabetically(documentTypes, (t) => t.name), [documentTypes])
 
+  // Priority order for document types
+  const documentPriority = {
+    'itv': 1,
+    'insurance': 2,
+  }
+
+  // Sort documents by priority then alphabetically by title in Spanish
+  const sortedDocuments = useMemo(() => {
+    const docs = [...documents]
+
+    const getPriority = (doc) => {
+      const code = doc.docType
+      if (code === 'itv') return 1
+      if (code === 'insurance') return 2
+      return 3 // Resto de tipos
+    }
+
+    return docs.sort((a, b) => {
+      const priorityA = getPriority(a)
+      const priorityB = getPriority(b)
+
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB
+      }
+
+      // Same priority: sort alphabetically by title in Spanish
+      const titleA = a.title || ''
+      const titleB = b.title || ''
+      return titleA.localeCompare(titleB, 'es', { sensitivity: 'base' })
+    })
+  }, [documents])
+
   // Cerrar formulario si no hay motos y se estaba editando/creando
   useEffect(() => {
     if (motos.length === 0 && showForm) {
@@ -412,7 +444,7 @@ export const Documentacion = () => {
       {/* Documents List */}
       <div style={{ background: 'var(--color-card)', border: '1px solid var(--color-card-border)', borderRadius: 'var(--radius-card)', overflow: 'hidden' }}>
         <DocumentacionList
-          documents={documents}
+          documents={sortedDocuments}
           documentTypes={documentTypes}
           filterMotoId={filterMotoId}
           motos={motos}

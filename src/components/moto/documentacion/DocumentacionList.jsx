@@ -94,7 +94,7 @@ export const DocumentacionList = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                   <CalendarIcon size={14} style={{ color: status?.color || 'var(--color-text-secondary)', flexShrink: 0 }} />
                   <span style={{ fontSize: '0.85rem', fontWeight: 500, color: status?.color || 'var(--color-text-primary)' }}>
-                    {status?.label || formatDate(doc.expirationDate)}
+                    {docType.code === 'itv' ? `ITV: ${status?.label || formatDate(doc.expirationDate)}` : status?.label || formatDate(doc.expirationDate)}
                   </span>
                 </div>
               )}
