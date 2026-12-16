@@ -63,15 +63,15 @@ export const DocumentacionList = ({
             padding: 'var(--space-3)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 'var(--space-2)',
+            height: '100%',
             transition: 'box-shadow 0.2s',
             position: 'relative'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <FileIcon size={24} style={{ color: 'var(--color-primary)' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+                <FileIcon size={24} style={{ color: 'var(--color-primary)', flexShrink: 0, marginTop: '2px' }} />
                 <div>
-                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{doc.title}</div>
+                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)', lineHeight: 1.2 }}>{doc.title}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{motoName}</div>
                 </div>
               </div>
@@ -89,43 +89,45 @@ export const DocumentacionList = ({
               </span>
             </div>
 
-            {doc.expirationDate && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', paddingTop: 'var(--space-1)' }}>
-                <CalendarIcon size={14} style={{ color: status?.color || 'var(--color-text-secondary)' }} />
-                <span style={{ fontSize: '0.85rem', fontWeight: 500, color: status?.color || 'var(--color-text-primary)' }}>
-                  {status?.label || formatDate(doc.expirationDate)}
-                </span>
-              </div>
-            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: 'var(--space-2)' }}>
+              {doc.expirationDate && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <CalendarIcon size={14} style={{ color: status?.color || 'var(--color-text-secondary)', flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.85rem', fontWeight: 500, color: status?.color || 'var(--color-text-primary)' }}>
+                    {status?.label || formatDate(doc.expirationDate)}
+                  </span>
+                </div>
+              )}
 
-            {doc.docType === 'insurance' && doc.assistancePhone && (
-              <a href={`tel:${doc.assistancePhone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: '0.85rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>
-                <PhoneIcon size={14} /> {doc.assistancePhone}
-              </a>
-            )}
+              {doc.docType === 'insurance' && doc.assistancePhone && (
+                <a href={`tel:${doc.assistancePhone}`} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>
+                  <PhoneIcon size={14} style={{ flexShrink: 0 }} /> {doc.assistancePhone}
+                </a>
+              )}
 
-            {doc.policyNumber && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                <FileIcon size={12} style={{ verticalAlign: 'middle', marginRight: 'var(--space-1)' }} />
-                Póliza: {doc.policyNumber}
-              </div>
-            )}
+              {doc.policyNumber && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  <FileIcon size={12} style={{ flexShrink: 0 }} />
+                  Póliza: {doc.policyNumber}
+                </div>
+              )}
 
-            {doc.insurerName && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                <ShieldIcon size={12} style={{ verticalAlign: 'middle', marginRight: 'var(--space-1)' }} />
-                {doc.insurerName}
-              </div>
-            )}
+              {doc.insurerName && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  <ShieldIcon size={12} style={{ flexShrink: 0 }} />
+                  {doc.insurerName}
+                </div>
+              )}
 
-            {doc.fileName && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)' }}>
-                {isPDF(doc.fileMimeType) ? <FileIcon size={14} /> : <FileIcon size={14} />}
-                {doc.fileName} ({formatFileSize(doc.fileDataUrl?.length || 0)})
-              </div>
-            )}
+              {doc.fileName && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                  <FileIcon size={14} style={{ flexShrink: 0 }} />
+                  {doc.fileName} ({formatFileSize(doc.fileDataUrl?.length || 0)})
+                </div>
+              )}
+            </div>
 
-            <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--color-card-border)' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'auto', paddingTop: '0.85rem', borderTop: '1px solid var(--color-card-border)' }}>
               <button className="btn btn-primary btn-sm" onClick={() => onView(doc)} style={{ flex: 1 }}>
                 <EyeIcon size={14} style={{ marginRight: 'var(--space-1)' }} /> Ver
               </button>

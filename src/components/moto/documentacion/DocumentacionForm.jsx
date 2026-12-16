@@ -46,7 +46,7 @@ export const DocumentacionForm = ({
         <>
           {selectedDocType.hasExpiration && (
             <div>
-              <label className="form-label">Fecha de vencimiento / Próxima ITV</label>
+              <label className="form-label">Fecha de vencimiento</label>
               <input type="date" value={formData.expirationDate} onChange={e => setFormData(prev => ({ ...prev, expirationDate: e.target.value }))} className="form-input" />
             </div>
           )}
