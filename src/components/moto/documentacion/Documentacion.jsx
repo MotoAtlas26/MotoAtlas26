@@ -81,7 +81,8 @@ export const Documentacion = () => {
     updateMotoDocument,
     deleteMotoDocument,
     getAllDocumentTypes,
-    getMotorcycles
+    getMotorcycles,
+    getAllMotorcyclesSorted
   } = useDatabase()
   const [documents, setDocuments] = useState([])
   const [documentTypes, setDocumentTypes] = useState([])
@@ -343,6 +344,10 @@ export const Documentacion = () => {
             saving={saving}
             onSubmit={handleSubmit}
             onCancel={resetForm}
+            onClose={() => {
+              setShowForm(false)
+              setEditingDoc(null)
+            }}
           />
         </div>
       )}

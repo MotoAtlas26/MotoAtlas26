@@ -12,8 +12,13 @@ export const DocumentacionForm = ({
   editingDoc,
   saving,
   onSubmit,
-  onCancel
+  onCancel,
+  onClose
 }) => {
+  const handleCancel = () => {
+    onCancel()
+    onClose()
+  }
   const selectedDocType = documentTypes.find(t => t.code === formData.docType)
   const sortedMotos = sortAlphabetically(motos, formatMotoName)
   const sortedDocumentTypes = sortAlphabetically(documentTypes, (t) => t.name)
@@ -103,7 +108,7 @@ export const DocumentacionForm = ({
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="btn btn-secondary" onClick={handleCancel}>Cancelar</button>
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? 'Guardando...' : (editingDoc ? 'Actualizar' : 'Guardar')}
         </button>
