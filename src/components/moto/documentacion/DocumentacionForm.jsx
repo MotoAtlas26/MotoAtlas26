@@ -83,7 +83,23 @@ export const DocumentacionForm = ({
         <label className="form-label">Archivo (PDF, JPG, PNG, WEBP)</label>
         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={e => setFormData(prev => ({ ...prev, file: e.target.files?.[0] }))} className="form-input" />
         {formData.file && <p style={{ marginTop: 'var(--space-1)', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>{formData.file.name} ({formatFileSize(formData.file.size)})</p>}
-        {editingDoc?.fileDataUrl && !formData.file && <p style={{ marginTop: 'var(--space-1)', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Archivo actual: {editingDoc.fileName}</p>}
+        {editingDoc?.fileDataUrl && !formData.file && (
+          <div style={{ 
+            marginTop: 'var(--space-2)', 
+            padding: 'var(--space-2)', 
+            background: 'rgba(255, 255, 255, 0.05)', 
+            border: '1px solid var(--color-card-border)', 
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)'
+          }}>
+            <FileIcon size={20} style={{ color: 'var(--color-primary)' }} />
+            <span style={{ fontSize: '0.9rem', color: 'var(--color-text-primary)' }}>
+              <strong>Archivo actual:</strong> {editingDoc.fileName}
+            </span>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>

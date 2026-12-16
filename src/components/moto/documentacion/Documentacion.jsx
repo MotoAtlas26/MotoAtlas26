@@ -189,9 +189,9 @@ export const Documentacion = () => {
         assistancePhone: selectedDocType?.isInsurance ? (formData.assistancePhone || null) : null,
         insurerName: selectedDocType?.isInsurance ? (formData.insurerName || null) : null,
         notes: formData.notes || null,
-        fileName,
-        fileMimeType,
-        fileDataUrl
+        fileName: formData.file ? fileName : (editingDoc?.fileName || null),
+        fileMimeType: formData.file ? fileMimeType : (editingDoc?.fileMimeType || null),
+        fileDataUrl: formData.file ? fileDataUrl : (editingDoc?.fileDataUrl || null)
       }
 
       if (editingDoc) {
@@ -340,7 +340,10 @@ export const Documentacion = () => {
                 <span>Próxima ITV</span>
               </span>
               {itvDoc ? (
-                <ExpirationBadge label={getExpirationStatus(getDaysUntil(itvDoc.expirationDate)).label} days={getDaysUntil(itvDoc.expirationDate)} />
+                <ExpirationBadge 
+                  label={`${getExpirationStatus(getDaysUntil(itvDoc.expirationDate)).label} (${formatDate(itvDoc.expirationDate)})`} 
+                  days={getDaysUntil(itvDoc.expirationDate)} 
+                />
               ) : (
                 <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
               )}
@@ -351,7 +354,10 @@ export const Documentacion = () => {
                 <span>Renovación Seguro</span>
               </span>
               {insuranceExpirationDoc ? (
-                <ExpirationBadge label={getExpirationStatus(getDaysUntil(insuranceExpirationDoc.expirationDate)).label} days={getDaysUntil(insuranceExpirationDoc.expirationDate)} />
+                <ExpirationBadge 
+                  label={`${getExpirationStatus(getDaysUntil(insuranceExpirationDoc.expirationDate)).label} (${formatDate(insuranceExpirationDoc.expirationDate)})`} 
+                  days={getDaysUntil(insuranceExpirationDoc.expirationDate)} 
+                />
               ) : (
                 <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>No registrada</span>
               )}
