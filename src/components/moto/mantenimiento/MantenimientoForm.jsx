@@ -2,17 +2,19 @@
  * MantenimientoForm - Formulario de registro de mantenimiento
  * Recibe: { motos, workshops, tires, initialData, onSave, onCancel }
  */
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { MAINTENANCE_CATEGORIES, SUSPENSION_FIELDS } from './MantenimientoConstants'
+import { useDatabase } from '../../../hooks/useDatabase'
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
 import { SuspensionSetupForm } from './SuspensionSetupForm'
 
 export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave, onCancel }) => {
+  const { getWorkshops, getMaintenanceCategories } = useDatabase()
   const [form, setForm] = useState({
     motoId: initialData?.motoId || '',
     workshop: initialData?.workshop || 'Mantenimiento propio (DIY)',
-    category: initialData?.category || MAINTENANCE_CATEGORIES[0],
+    category: initialData?.category || 'Engrase / Tensión de cadena',
     date: initialData?.date || new Date().toISOString().split('T')[0],
     mileage: initialData?.mileage || 0,
     title: initialData?.title || '',
@@ -21,24 +23,57 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
     suspensionSetup: initialData?.suspensionSetup || {}
   })
   const [selectedTireId, setSelectedTireId] = useState('')
+  const [workshopsList, setWorkshopsList] = useState([])
+  const [categoriesList, setCategoriesList] = useState([])
 
-  // Reset form when initialData changes (e.g., when editing different record)
+  // Load workshops from DB on mount
   useEffect(() => {
-    if (initialData) {
-      setForm({
-        motoId: initialData.motoId || '',
-        workshop: initialData.workshop || 'Mantenimiento propio (DIY)',
-        category: initialData.category || MAINTENANCE_CATEGORIES[0],
-        date: initialData.date || new Date().toISOString().split('T')[0],
-        mileage: initialData.mileage || 0,
-        title: initialData.title || '',
-        description: initialData.description || '',
-        cost: initialData.cost || 0,
-        suspensionSetup: initialData.suspensionSetup || {}
-      })
-      setSelectedTireId('')
+    const loadWorkshops = async () => {
+      const data = await getWorkshops()
+      // Normalize names for deduplication: trim + lowercase
+      const normalize = (s) => (s || '').trim().toLowerCase()
+      const seen = new Set()
+      const unique = []
+      for (const t of data) {
+        const name = t.nombre || t.name || t.taller || ''
+        if (!seen.has(normalize(name))) {
+          seen.add(normalize(name))
+          unique.push(name)
+        }
+      }
+      // Ensure "Mantenimiento propio (DIY)" is included if not present
+      const hasDiy = unique.some(t => normalize(t) === 'mantenimiento propio (diy)')
+      if (!hasDiy) {
+        unique.push('Mantenimiento propio (DIY)')
+      }
+      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+      setWorkshopsList(sorted)
     }
-  }, [initialData])
+    loadWorkshops()
+  }, [getWorkshops])
+
+  // Load categories from DB on mount
+  useEffect(() => {
+    const loadCategories = async () => {
+      const data = await getMaintenanceCategories()
+      // Normalize names for deduplication: trim + lowercase
+      const normalize = (s) => (s || '').trim().toLowerCase()
+      const seen = new Set()
+      const unique = []
+      for (const c of data) {
+        const name = c.nombre || c.name || c.category || ''
+        if (!seen.has(normalize(name))) {
+          seen.add(normalize(name))
+          unique.push(name)
+        }
+      }
+      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+      setCategoriesList(sorted)
+    }
+    loadCategories()
+  }, [getMaintenanceCategories])
 
   // Reset suspensionSetup when category changes
   useEffect(() => {
@@ -79,7 +114,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
   }
 
   const sortedMotos = sortAlphabetically(motos, formatMotoName)
-  const sortedWorkshops = sortAlphabetically(workshops, (w) => w)
+  // Workshops are already sorted and deduplicated from DB load above
   const sortedCategories = sortAlphabetically(MAINTENANCE_CATEGORIES, (c) => c)
 
   return (
@@ -109,8 +144,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
             className="form-select form-select-md"
           >
             <option value="">-- Selecciona taller --</option>
-            <option value="Mantenimiento propio (DIY)">Mantenimiento propio (DIY)</option>
-            {sortedWorkshops.map(w => (
+            {workshopsList.map(w => (
               <option key={w} value={w}>{w}</option>
             ))}
           </select>

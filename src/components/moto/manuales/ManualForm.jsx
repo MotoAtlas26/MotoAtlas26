@@ -3,18 +3,34 @@ import { TrashIcon, PlusIcon, UploadIcon } from '../../shared/Icons';
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
 
-const CATEGORIES = [
-  'Aceite y filtros',
-  'Cadena y transmisión',
-  'Frenos',
-  'Suspensiones',
-  'Neumáticos',
-  'Motor y refrigeración',
-  'Electricidad',
-  'General',
-];
+const [categoriesList, setCategoriesList] = useState([])
+const [categoriesLoaded, setCategoriesLoaded] = useState(false)
 
-const sortedCategories = sortAlphabetically(CATEGORIES, (c) => c)
+// Load categories from DB on mount
+useEffect(() => {
+  const loadCategories = async () => {
+    const { getMaintenanceCategories } = useDatabase()
+    const data = await getMaintenanceCategories()
+    // Normalize names for deduplication: trim + lowercase
+    const normalize = (s) => (s || '').trim().toLowerCase()
+    const seen = new Set()
+    const unique = []
+    for (const c of data) {
+      const name = c.nombre || c.name || c.category || ''
+      if (!seen.has(normalize(name))) {
+        seen.add(normalize(name))
+        unique.push(name)
+      }
+    }
+    // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+    const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+    setCategoriesList(sorted)
+    setCategoriesLoaded(true)
+  }
+  if (!categoriesLoaded) loadCategories()
+}, [getMaintenanceCategories, categoriesLoaded])
+
+// Replace sortedCategories usage with categoriesList
 
 const createEmptySpec = () => ({
   id: Date.now() + Math.random(),

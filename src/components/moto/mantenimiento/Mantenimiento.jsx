@@ -216,7 +216,6 @@ export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
         <div className="card" style={{ marginBottom: '1.5rem' }}>
           <MantenimientoForm
             motos={motosList}
-            workshops={['Mantenimiento propio (DIY)']}
             tires={tires}
             initialData={formInitialData}
             onSave={handleSave}

@@ -51,6 +51,7 @@ export default function Manuales({ selectedMoto = null }) {
     deleteManual,
     saveMaintenance,
     getMotorcycles,
+    getMaintenanceCategories,
   } = useDatabase();
   const navigate = useNavigate();
 
@@ -63,6 +64,31 @@ export default function Manuales({ selectedMoto = null }) {
   const [defaultFormType, setDefaultFormType] = useState('diy');
   const [editingManual, setEditingManual] = useState(null);
   const [viewingManual, setViewingManual] = useState(null);
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+
+  // Load categories from DB on mount
+  useEffect(() => {
+    const loadCategories = async () => {
+      const data = await getMaintenanceCategories()
+      // Normalize names for deduplication: trim + lowercase
+      const normalize = (s) => (s || '').trim().toLowerCase()
+      const seen = new Set()
+      const unique = []
+      for (const c of data) {
+        const name = c.nombre || c.name || c.category || ''
+        if (!seen.has(normalize(name))) {
+          seen.add(normalize(name))
+          unique.push(name)
+        }
+      }
+      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+      setCategoriesList(sorted)
+      setCategoriesLoaded(true)
+    }
+    if (!categoriesLoaded) loadCategories()
+  }, [getMaintenanceCategories, categoriesLoaded])
 
   const loadData = useCallback(async () => {
     const [motosList, manualsList] = await Promise.all([getMotorcycles(), getAllManuals()]);
@@ -330,14 +356,9 @@ export default function Manuales({ selectedMoto = null }) {
           style={{ ...inputStyle, width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
         >
           <option value="Todas">Todas las categorías</option>
-          <option value="Aceite y filtros">Aceite y filtros</option>
-          <option value="Cadena y transmisión">Cadena y transmisión</option>
-          <option value="Frenos">Frenos</option>
-          <option value="Suspensiones">Suspensiones</option>
-          <option value="Neumáticos">Neumáticos</option>
-          <option value="Motor y refrigeración">Motor y refrigeración</option>
-          <option value="Electricidad">Electricidad</option>
-          <option value="General">General</option>
+          {categoriesList.map(c => (
+            <option key={c} value={c}>{c}</option>
+          ))}
         </select>
       </div>
 

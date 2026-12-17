@@ -214,6 +214,11 @@ export function useDatabase() {
     return await db.deleteMaintenanceRecord(id)
   }, [])
 
+  // Maintenance categories (catalog migrated from localStorage)
+  const getMaintenanceCategories = useCallback(async () => {
+    return await db.getAllMaintenanceCategories()
+  }, [])
+
   // Moto Documents (Guantera Digital)
   const saveMotoDocument = useCallback(async (documentData) => {
     return await db.saveMotoDocument(documentData)
@@ -364,6 +369,7 @@ export function useDatabase() {
     updateDocumentType,
     deleteDocumentType,
     getAllMotorcyclesSorted,
+    getMaintenanceCategories,
     // Manuals
     saveManual,
     getManual,

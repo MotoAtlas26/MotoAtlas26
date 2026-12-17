@@ -2,8 +2,8 @@
  * MantenimientoList - Lista de historial de mantenimientos con filtros
  * Recibe: { maintenances, motos, onEdit, onDelete, onCopySetup, filters, onFilterChange }
  */
-import React, { useMemo } from 'react'
-import { MAINTENANCE_CATEGORIES } from './MantenimientoConstants'
+import React, { useMemo, useEffect } from 'react'
+import { useDatabase } from '../../../hooks/useDatabase'
 import { EmptyState } from '../../../components/shared'
 import { formatMotoName } from '../../../utils/formatters'
 
@@ -16,6 +16,32 @@ export const MantenimientoList = ({
   filters,
   onFilterChange
 }) => {
+  const { getMaintenanceCategories } = useDatabase()
+  const [categoriesList, setCategoriesList] = useState([])
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false)
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      const data = await getMaintenanceCategories()
+      // Normalize names for deduplication: trim + lowercase
+      const normalize = (s) => (s || '').trim().toLowerCase()
+      const seen = new Set()
+      const unique = []
+      for (const c of data) {
+        const name = c.nombre || c.name || c.category || ''
+        if (!seen.has(normalize(name))) {
+          seen.add(normalize(name))
+          unique.push(name)
+        }
+      }
+      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+      setCategoriesList(sorted)
+      setCategoriesLoaded(true)
+    }
+    if (!categoriesLoaded) loadCategories()
+  }, [getMaintenanceCategories, categoriesLoaded])
+
   // Calcular KPIs
   const totalGastado = maintenances
     .filter(m => m.cost && m.cost > 0)
@@ -63,7 +89,7 @@ export const MantenimientoList = ({
               style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
             >
               <option value="all">Todas las categorías</option>
-              {MAINTENANCE_CATEGORIES.map(c => (
+              {categoriesList.map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
