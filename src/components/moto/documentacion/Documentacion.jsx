@@ -424,7 +424,7 @@ export const Documentacion = () => {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <ShieldIcon size={16} style={{ color: 'var(--color-secondary)' }} />
+                  <CalendarIcon size={16} style={{ color: 'var(--color-primary)' }} />
                   <span>Renovación Seguro</span>
                 </span>
                 {filteredInsuranceExpirationDoc ? (

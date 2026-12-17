@@ -46,17 +46,6 @@ export const MantenimientoList = ({
           <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="small-text">Filtrar:</span>
             <select
-              value={filters.category}
-              onChange={(e) => onFilterChange({ ...filters, category: e.target.value })}
-              className="form-select form-select-sm"
-              style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
-            >
-              <option value="all">Todas las categorías</option>
-              {MAINTENANCE_CATEGORIES.map(c => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <select
               value={filters.moto}
               onChange={(e) => onFilterChange({ ...filters, moto: e.target.value })}
               className="form-select form-select-sm"
@@ -65,6 +54,17 @@ export const MantenimientoList = ({
               <option value="all">Todas las motos</option>
               {sortedMotos.map(m => (
                 <option key={m.id} value={m.id}>{formatMotoName(m)}</option>
+              ))}
+            </select>
+            <select
+              value={filters.category}
+              onChange={(e) => onFilterChange({ ...filters, category: e.target.value })}
+              className="form-select form-select-sm"
+              style={{ width: 'auto', maxWidth: '100%', paddingRight: '2.5rem' }}
+            >
+              <option value="all">Todas las categorías</option>
+              {MAINTENANCE_CATEGORIES.map(c => (
+                <option key={c} value={c}>{c}</option>
               ))}
             </select>
           </div>
