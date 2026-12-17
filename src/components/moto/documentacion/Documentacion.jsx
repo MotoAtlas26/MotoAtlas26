@@ -254,6 +254,8 @@ export const Documentacion = () => {
         await saveMotoDocument(docData)
       }
       resetForm()
+      setShowForm(false)
+      setEditingDoc(null)
       loadDocuments()
     } catch (err) {
       console.error('Error guardando documento:', err)

@@ -2,6 +2,10 @@
 
 Este documento explica cómo obtener contexto estructural del proyecto MotoAtlas26 sin necesidad de analizar todo el código.
 
+## 🗣️ Idioma de las respuestas
+
+Todas las respuestas deben ser en **español**.
+
 ## 📋 Archivos de Contexto Generados
 
 El proyecto MotoAtlas26 incluye dos archivos que se generan automáticamente:
