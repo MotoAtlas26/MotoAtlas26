@@ -35,7 +35,7 @@ Lista de todos los componentes detectados con:
 - Exports disponibles
 
 ### 3. Rutas (React Router)
-Mapeo de rutas URL → Componente que se renderiza.
+Mapa de rutas URL → Componente que se renderiza.
 
 ### 4. Contextos y Estado Global
 Contextos de React (createContext, Provider) y hooks de estado global.
@@ -51,6 +51,33 @@ Paquetes npm utilizados en el proyecto.
 
 ### 8. Grafo de Dependencias
 Para cada archivo: qué módulos importa y de dónde.
+
+## 🛠️ Reglas de Desarrollo Obligatorias
+
+### 1. Persistencia única en Dexie (`src/services/db.js`)
+- Todos los datos de negocio y catálogos que alimentan desplegables (motos, talleres/proveedores, categorías, tipos de documento, etc.) deben leerse, crearse, editarse y borrarse exclusivamente en **Dexie** (`import { db } from '.../services/db'`, usando siempre nombres de tabla reales definidos en `src/services/db.js`).
+- Prohibido guardar o leer datos de negocio o listas de formularios en `localStorage`. Si se detectan claves heredadas de catálogos en `localStorage`, deben migrarse una sola vez a Dexie (deduplicando por texto normalizado sin distinguir mayúsculas ni espacios) mediante una nueva versión de esquema (`db.version(...)`) y eliminarse después.
+- Deduplicar siempre las opciones cargadas en desplegables (por ejemplo, evitar entradas repetidas como `Mantenimiento propio (DIY)`).
+
+### 2. Reglas de desplegables `<select>` en formularios de alta
+- Aplica a todos los formularios de creación (`MantenimientoForm.jsx` como referencia, `facturas/FormFields.jsx`, `FacturaForm.jsx`, modal `"Añadir Documento"` en `documentacion/` y `manuales/ManualForm.jsx`).
+- Al crear un registro nuevo (cuando no se edita uno existente), los `<select>` deben arrancar sin valor preseleccionado (`value=""`) con su placeholder inicial en primer lugar (por ejemplo `<option value="">Selecciona una moto</option>`, `<option value="">Selecciona un tipo</option>`, `<option value="">-- Selecciona taller --</option>`).
+- El campo **Moto** debe ser siempre un `<select>` interactivo y habilitado (nunca `disabled`, `readOnly` ni texto fijo aunque solo exista 1 moto).
+- Todas las opciones tras el placeholder deben ordenarse alfabéticamente en español con `localeCompare(..., 'es', { sensitivity: 'base' })`.
+
+### 3. Reglas de filtros en listados
+- En las barras de filtro de listados (`Documentacion.jsx`, `Facturas.jsx`, `Mantenimiento.jsx`, `Manuales.jsx`), el selector de **Moto** debe aparecer en primer lugar (antes que categoría o tipo), arrancar por defecto en **`Todas las motos`** (`value=""` o `'all'` según el componente) y listar debajo las motos ordenadas alfabéticamente en español.
+- Nunca sobrescribir el filtro de moto desde `loadData` o `useEffect` con `selectedMoto.id` ni `motosList[0].id`, ni incluir el estado del filtro en las dependencias de `useCallback` de forma que impida cambiarlo manualmente.
+
+### 4. Cabecera, tema e iconos
+- No añadir desplegable de moto en la cabecera superior de `src/components/moto/Moto.jsx` ni modificar `motoModel` / `ThemeContext` al navegar por las pestañas de Mi Garaje.
+- Proteger siempre accesos a `MOTO_MODELS` con encadenamiento opcional (`?.fallbackImage`) y respaldo al primer modelo válido de `MOTO_MODELS` (`Object.values(MOTO_MODELS)[0] || {}`).
+- Mantener el icono *chevron* SVG visible a la derecha en todos los `<select>` desde `src/index.css`; no sobrescribir `backgroundImage` usando la propiedad abreviada `background` en estilos inline.
+- En la tarjeta *"Próximos Vencimientos"*, *"Próxima ITV"* y *"Renovación Seguro"* deben usar exactamente el mismo componente de icono de calendario con idénticas props de tamaño, trazo y estilo.
+
+### 5. Seguridad en callbacks y verificación
+- Verificar que las props de cierre/guardado (`onClose`, `onCancel`, `onSave`) coincidan exactamente entre padre e hijo e invocarlas con encadenamiento opcional (`onClose?.()`).
+- Ejecutar siempre `npm run build` tras cada cambio para confirmar que compila sin errores.
 
 ## 🚀 Uso Recomendado para Nuevos Agentes
 
