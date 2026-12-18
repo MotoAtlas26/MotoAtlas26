@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       '@': '/Users/salvadorcruz/Develop/ProyectosIA/MotoLog/src',
     },
+    dedupe: ['react', 'react-dom'],
   },
   server: {
     port: 3000,
