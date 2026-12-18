@@ -3,43 +3,6 @@ import { TrashIcon, PlusIcon, UploadIcon } from '../../shared/Icons';
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
 
-const [categoriesList, setCategoriesList] = useState([])
-const [categoriesLoaded, setCategoriesLoaded] = useState(false)
-
-// Load categories from DB on mount
-useEffect(() => {
-  const loadCategories = async () => {
-    const { getMaintenanceCategories } = useDatabase()
-    const data = await getMaintenanceCategories()
-    // Normalize names for deduplication: trim + lowercase
-    const normalize = (s) => (s || '').trim().toLowerCase()
-    const seen = new Set()
-    const unique = []
-    for (const c of data) {
-      const name = c.nombre || c.name || c.category || ''
-      if (!seen.has(normalize(name))) {
-        seen.add(normalize(name))
-        unique.push(name)
-      }
-    }
-    // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
-    const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
-    setCategoriesList(sorted)
-    setCategoriesLoaded(true)
-  }
-  if (!categoriesLoaded) loadCategories()
-}, [getMaintenanceCategories, categoriesLoaded])
-
-// Replace sortedCategories usage with categoriesList
-
-const createEmptySpec = () => ({
-  id: Date.now() + Math.random(),
-  screw: '',
-  torque: '',
-  pageRef: '',
-  comment: '',
-});
-
 // Estilo compartido para inputs, selects y textareas (modo oscuro compatible)
 const inputStyle = {
   background: 'var(--color-bg, #111318)',
@@ -72,6 +35,32 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+
+  // Load categories from DB on mount
+  useEffect(() => {
+    const loadCategories = async () => {
+      const { getMaintenanceCategories } = useDatabase()
+      const data = await getMaintenanceCategories()
+      // Normalize names for deduplication: trim + lowercase
+      const normalize = (s) => (s || '').trim().toLowerCase()
+      const seen = new Set()
+      const unique = []
+      for (const c of data) {
+        const name = c.nombre || c.name || c.category || ''
+        if (!seen.has(normalize(name))) {
+          seen.add(normalize(name))
+          unique.push(name)
+        }
+      }
+      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+      setCategoriesList(sorted)
+      setCategoriesLoaded(true)
+    }
+    if (!categoriesLoaded) loadCategories()
+  }, [getMaintenanceCategories, categoriesLoaded]);
 
   // Validar que el motoId seleccionado existe en la lista de motos
   const isValidMotoId = motos.some((m) => String(m.id) === String(motoId));
@@ -90,7 +79,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
       
       // Migrar datos antiguos: si existe specs (nuevo formato), usarlo; si no, migrar de torqueSpecs/pageRef
       if (Array.isArray(initialData.specs) && initialData.specs.length > 0) {
-        setSpecs(initialData.specs.map(s => ({ ...s, id: s.id || Date.now() + Math.random() })));
+        setSpecs(initialData.specs.map(s => ({ ...s, id: s.id || Date.now() + Math.random })));
       } else {
         const migratedSpecs = [];
         if (initialData.torqueSpecs?.trim() || initialData.pageRef?.trim()) {
