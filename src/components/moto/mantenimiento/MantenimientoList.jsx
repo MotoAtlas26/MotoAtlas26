@@ -2,7 +2,7 @@
  * MantenimientoList - Lista de historial de mantenimientos con filtros
  * Recibe: { maintenances, motos, onEdit, onDelete, onCopySetup, filters, onFilterChange }
  */
-import React, { useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useDatabase } from '../../../hooks/useDatabase'
 import { EmptyState } from '../../../components/shared'
 import { formatMotoName } from '../../../utils/formatters'
