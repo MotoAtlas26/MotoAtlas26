@@ -235,31 +235,6 @@ export const Mantenimiento = ({ selectedMoto: propsMoto }) => {
         onFilterChange={setFilters}
       />
 
-      {/* Filtro de moto - ordenado alfabéticamente en español */}
-      <div className="mt-3">
-        <label htmlFor="filtro-moto" className="form-label small text-secondary mb-1">
-          Filtro de moto
-        </label>
-        <select
-          id="filtro-moto"
-          className="form-select form-select-sm"
-          value={filters.moto}
-          onChange={(e) => setFilters({ ...filters, moto: e.target.value })}
-        >
-          <option value="all">Todas las motos</option>
-          {sortedMotos.map((m) => {
-            const name = [m.brand || m.marca || m.name || m.nombre, m.model || m.modelo].filter(Boolean).join(' ')
-            const plate = m.plate || m.matricula
-            const label = plate ? `${name} (${plate})` : name
-            return (
-              <option key={`${m.id}-${m.plate || m.matricula}`} value={m.id || m.matricula}>
-                {label}
-              </option>
-            )
-          })}
-        </select>
-      </div>
-
     </div>
   )
 }

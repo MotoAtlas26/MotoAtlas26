@@ -110,7 +110,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    onSave({ ...form, motoId: Number(form.motoId) })
+    onSave({ ...form, motoId: form.motoId ? Number(form.motoId) : form.motoId })
   }
 
   const sortedMotos = sortAlphabetically(motos, formatMotoName)
@@ -243,17 +243,17 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
 
       <div style={{ marginTop: 'var(--space-4)', display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
         <button
+          type="submit"
+          className="btn btn-primary"
+        >
+          Guardar Mantenimiento
+        </button>
+        <button
           type="button"
           className="btn btn-secondary"
           onClick={onCancel}
         >
           Cancelar
-        </button>
-        <button
-          type="submit"
-          className="btn btn-primary"
-        >
-          Guardar Mantenimiento
         </button>
       </div>
     </form>
