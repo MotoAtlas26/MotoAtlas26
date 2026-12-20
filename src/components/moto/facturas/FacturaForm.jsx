@@ -143,7 +143,7 @@ export const FacturaForm = ({
     setIsSaving(true)
 
     const invoiceData = {
-      motoId: selectedMotoId,
+      motoId: Number(selectedMotoId),
       workshopId: workshopId || null,
       date: date,
       odometerKm: odometerKm,

@@ -110,7 +110,7 @@ export const MantenimientoForm = ({ motos, workshops, tires, initialData, onSave
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    onSave(form)
+    onSave({ ...form, motoId: Number(form.motoId) })
   }
 
   const sortedMotos = sortAlphabetically(motos, formatMotoName)

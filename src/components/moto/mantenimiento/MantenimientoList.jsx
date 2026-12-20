@@ -42,6 +42,13 @@ export const MantenimientoList = ({
     if (!categoriesLoaded) loadCategories()
   }, [getMaintenanceCategories, categoriesLoaded])
 
+  // Filtrar mantenimientos por moto (normalizando tipos number/string)
+  const filteredMaintenances = useMemo(() => {
+    const motoFilter = filters.moto
+    if (motoFilter === 'all' || !motoFilter) return maintenances
+    return maintenances.filter(m => String(m.motoId) === String(motoFilter))
+  }, [maintenances, filters.moto])
+
   // Calcular KPIs
   const totalGastado = maintenances
     .filter(m => m.cost && m.cost > 0)
@@ -123,7 +130,7 @@ export const MantenimientoList = ({
               </tr>
             </thead>
             <tbody>
-              {maintenances.map((m) => {
+              {filteredMaintenances.map((m) => {
                 const isTiresCategory = m.category === 'Neumáticos y presiones'
                 const tireInfo = isTiresCategory && m.suspensionSetup?.neumaticos
                   ? (
