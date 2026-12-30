@@ -54,6 +54,7 @@ export const restoreFromDrive = async (context) => {
     setSyncStatus('synced')
     window.dispatchEvent(new Event('motoatlas:drive-synced'))
     window.dispatchEvent(new Event('db:changed'))
+    window.location.reload()
   } catch (err) {
     console.error('[AuthContext] restoreFromDrive error:', err)
     if (err.message.includes('401') || err.message.includes('token') || err.message.includes('unauthorized') || err.message.includes('No hay token de acceso')) {
@@ -61,6 +62,7 @@ export const restoreFromDrive = async (context) => {
         await connect()
         await downloadBackup(db)
         setSyncStatus('synced')
+        window.location.reload()
       } catch (renewErr) {
         setSyncStatus('error')
         console.error('[AuthContext] restoreFromDrive falló tras connect():', renewErr)

@@ -882,86 +882,32 @@ export class MotoAtlas26DB extends Dexie {
   }
 
   async exportAll() {
-    const [tracks, trackPoints, images, maintenance, motoProfile, settings, uploads, workshops, motorcycles, customThemes, invoices, maintenances, motoDocuments, tires, documentTypes, manuals] = await Promise.all([
-      this.tracks.toArray(),
-      this.trackPoints.toArray(),
-      this.images.toArray(),
-      this.maintenance.toArray(),
-      this.motoProfile.toArray(),
-      this.settings.toArray(),
-      this.uploads.toArray(),
-      this.workshops.toArray(),
-      this.motorcycles.toArray(),
-      this.customThemes.toArray(),
-      this.invoices.toArray(),
-      this.maintenances.toArray(),
-      this.motoDocuments.toArray(),
-      this.tires.toArray(),
-      this.documentTypes.toArray(),
-      this.manuals.toArray()
-    ])
-
-    return {
-      version: 10,
+    const data = {
+      version: 12,
       exportedAt: new Date().toISOString(),
-      tracks,
-      trackPoints,
-      images,
-      maintenance,
-      motoProfile,
-      settings,
-      uploads,
-      workshops,
-      motorcycles,
-      customThemes,
-      invoices,
-      maintenances,
-      motoDocuments,
-      tires,
-      documentTypes,
-      manuals
     }
+
+    for (const table of this.tables) {
+      data[table.name] = await table.toArray()
+    }
+
+    return data
   }
 
   async importAll(data) {
-    return await this.transaction('rw',
-      this.tracks,
-      this.trackPoints,
-      this.images,
-      this.maintenance,
-      this.motoProfile,
-      this.settings,
-      this.uploads,
-      this.workshops,
-      this.motorcycles,
-      this.customThemes,
-      this.invoices,
-      this.maintenances,
-      this.motoDocuments,
-      this.tires,
-      this.documentTypes,
-      this.manuals,
-      async () => {
-        await Promise.all([
-          this.tracks.bulkPut(data.tracks || []),
-          this.trackPoints.bulkPut(data.trackPoints || []),
-          this.images.bulkPut(data.images || []),
-          this.maintenance.bulkPut(data.maintenance || []),
-          this.motoProfile.bulkPut(data.motoProfile || []),
-          this.settings.bulkPut(data.settings || []),
-          this.uploads.bulkPut(data.uploads || []),
-          this.workshops.bulkPut(data.workshops || []),
-          this.motorcycles.bulkPut(data.motorcycles || []),
-          this.customThemes.bulkPut(data.customThemes || []),
-          this.invoices.bulkPut(data.invoices || []),
-          this.maintenances.bulkPut(data.maintenances || []),
-          this.motoDocuments.bulkPut(data.motoDocuments || []),
-          this.tires.bulkPut(data.tires || []),
-          this.documentTypes.bulkPut(data.documentTypes || []),
-          this.manuals.bulkPut(data.manuals || [])
-        ])
+    if (!data || typeof data !== 'object') {
+      throw new Error('Formato de datos de copia de seguridad no válido')
+    }
+
+    return await this.transaction('rw', this.tables, async () => {
+      for (const table of this.tables) {
+        await table.clear()
+        const records = data[table.name]
+        if (Array.isArray(records) && records.length > 0) {
+          await table.bulkPut(records)
+        }
       }
-    )
+    })
   }
 
 // Manual CRUD methods

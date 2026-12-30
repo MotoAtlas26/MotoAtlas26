@@ -264,6 +264,7 @@ export const GPXProvider = ({ children }) => {
         await db.importAll(data)
         await loadFromDB()
         setLastSync(new Date())
+        window.location.reload()
       }
     }
     return result
@@ -291,6 +292,7 @@ export const GPXProvider = ({ children }) => {
       await db.importAll(data)
       await loadFromDB()
       setLastSync(new Date())
+      window.location.reload()
     }
     return data
   }
@@ -320,6 +322,7 @@ export const GPXProvider = ({ children }) => {
       await db.importAll(data)
       await loadFromDB()
       setLastSync(new Date())
+      window.location.reload()
     }
     return data
   }
