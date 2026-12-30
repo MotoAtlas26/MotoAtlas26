@@ -165,16 +165,47 @@ export async function syncToDrive(db) {
   const response = await authenticatedFetch(`${API_BASE}/files?q=name='${DB_FILE_NAME}' and trashed=false`)
   const result = await response.json()
   
+  // Obtener metadatos de sincronización locales
+  const syncMeta = await db.syncMeta.get('sync') || { lastSyncedRevisionId: null }
+  
   if (result.files && result.files.length > 0) {
-    await authenticatedFetch(`${UPLOAD_BASE}/files/${result.files[0].id}?uploadType=media`, {
+    const file = result.files[0]
+    
+    // Si hay revisión remota, fusionar
+    if (file.headRevisionId !== syncMeta.lastSyncedRevisionId) {
+      const remoteData = await (await authenticatedFetch(`${API_BASE}/files/${file.id}?alt=media`)).json()
+      // Lógica de fusión LWW
+      for (const table of db.tables) {
+        if (table.name === 'syncMeta' || table.name === 'settings') continue
+        const localRecords = await table.toArray()
+        const remoteRecords = remoteData[table.name] || []
+        
+        const merged = new Map()
+        localRecords.forEach(r => merged.set(r.syncId, r))
+        remoteRecords.forEach(r => {
+          const existing = merged.get(r.syncId)
+          if (!existing || new Date(r.updatedAt) > new Date(existing.updatedAt)) {
+            merged.set(r.syncId, r)
+          }
+        })
+        await table.clear()
+        await table.bulkPut(Array.from(merged.values()))
+      }
+    }
+
+    const uploadResponse = await authenticatedFetch(`${UPLOAD_BASE}/files/${file.id}?uploadType=media`, {
       method: 'PATCH',
       body: blob
     })
+    const updatedFile = await uploadResponse.json()
+    await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: updatedFile.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   } else {
     const formData = new FormData()
     formData.append('metadata', new Blob([JSON.stringify({ name: DB_FILE_NAME })], { type: 'application/json' }))
     formData.append('file', blob)
-    await authenticatedFetch(`${UPLOAD_BASE}/files?uploadType=multipart`, { method: 'POST', body: formData })
+    const createResponse = await authenticatedFetch(`${UPLOAD_BASE}/files?uploadType=multipart`, { method: 'POST', body: formData })
+    const createdFile = await createResponse.json()
+    await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: createdFile.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   }
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString())
 }
@@ -184,9 +215,29 @@ export async function syncFromDrive(db) {
   const result = await response.json()
   if (!result.files || result.files.length === 0) throw new Error('No se encontró backup en Drive')
   
-  const fileResponse = await authenticatedFetch(`${API_BASE}/files/${result.files[0].id}?alt=media`)
-  const data = await fileResponse.json()
-  await db.importAll(data)
+  const file = result.files[0]
+  const fileResponse = await authenticatedFetch(`${API_BASE}/files/${file.id}?alt=media`)
+  const remoteData = await fileResponse.json()
+  
+  // Fusión LWW al restaurar
+  for (const table of db.tables) {
+    if (table.name === 'syncMeta' || table.name === 'settings') continue
+    const localRecords = await table.toArray()
+    const remoteRecords = remoteData[table.name] || []
+    
+    const merged = new Map()
+    localRecords.forEach(r => merged.set(r.syncId, r))
+    remoteRecords.forEach(r => {
+      const existing = merged.get(r.syncId)
+      if (!existing || new Date(r.updatedAt) > new Date(existing.updatedAt)) {
+        merged.set(r.syncId, r)
+      }
+    })
+    await table.clear()
+    await table.bulkPut(Array.from(merged.values()))
+  }
+  
+  await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: file.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString())
 }
 

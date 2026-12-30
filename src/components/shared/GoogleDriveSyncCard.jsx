@@ -143,20 +143,20 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
           </div>
           
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button onClick={handleSyncNow} className="btn btn-primary" disabled={isSyncing} style={buttonStyle}>Sincronizar ahora</button>
+            <button onClick={handleSyncNow} className="btn btn-primary" disabled={isSyncing} style={buttonStyle}>Hacer copia</button>
             <button onClick={handleRestore} className="btn btn-secondary" disabled={isSyncing} style={buttonStyle}>Restaurar</button>
             <button onClick={handleDisconnect} className="btn btn-outline" style={buttonStyle}>Desconectar</button>
           </div>
 
           <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'var(--color-text-muted, #6b7280)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-              <span>Última sincronización:</span>
+              <span>Última copia:</span>
               <span>{formatLastSynced(lastSync)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Estado:</span>
               <span style={{ fontWeight: 600, color: isSyncing ? '#2563eb' : '#166534' }}>
-                {isSyncing ? 'Sincronizando...' : 'Conectado'}
+                {isSyncing ? 'Guardando copia...' : 'Al día'}
               </span>
             </div>
           </div>

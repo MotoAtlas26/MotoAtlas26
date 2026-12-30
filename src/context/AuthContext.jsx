@@ -87,6 +87,50 @@ export const AuthProvider = ({ children }) => {
   const [needsReauth, setNeedsReauth] = useState(false)
   const [syncStatus, setSyncStatus] = useState('idle')
   const [isLoading, setIsLoading] = useState(false)
+  const [isDirty, setIsDirty] = useState(false)
+
+  useEffect(() => {
+    const checkDirty = async () => {
+      const dirty = await db.settings.get('sync_dirty')
+      setIsDirty(!!dirty?.value)
+    }
+    window.addEventListener('db:changed', checkDirty)
+    checkDirty()
+    return () => window.removeEventListener('db:changed', checkDirty)
+  }, [])
+
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === 'visible') {
+        // Comprobación silenciosa
+        if (isConnected) {
+          try {
+            const { syncToDrive } = await import('../services/googleDrive')
+            if (isDirty) await syncToDrive(db)
+          } catch (e) { console.error(e) }
+        }
+      } else if (document.visibilityState === 'hidden' && isDirty) {
+        // Auto-sync al cerrar
+        try {
+          const { syncToDrive } = await import('../services/googleDrive')
+          await syncToDrive(db)
+        } catch (e) { console.error(e) }
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [isConnected, isDirty])
+
+  useEffect(() => {
+    const handleOnline = async () => {
+      if (isConnected && isDirty) {
+        const { syncToDrive } = await import('../services/googleDrive')
+        await syncToDrive(db)
+      }
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [isConnected, isDirty])
 
   useEffect(() => {
     setIsSyncing(false)

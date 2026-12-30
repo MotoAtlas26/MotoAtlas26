@@ -156,114 +156,48 @@ export class MotoAtlas26DB extends Dexie {
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
       motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
-      documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
-      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt',
-      customMotoModels: 'id, name, fallbackImage, isCustom, createdAt'
+      syncMeta: 'key, lastSyncedRevisionId, lastSyncedAt, dirty',
+      tracks: '++id, syncId, name, date, distance, elevationGain, duration, createdAt, updatedAt',
+      trackPoints: '++id, syncId, trackId, lat, lng, elevation, timestamp, sequence',
+      images: '++id, syncId, type, trackId, motoId, fileName, mimeType, size, blob, description, tags, aspectRatio, colorTheme, createdAt',
+      maintenance: '++id, syncId, motoId, type, date, mileage, cost, workshop, description, createdAt',
+      motoProfile: '++id, syncId, model, year, vin, purchaseDate, currentMileage, updatedAt',
+      settings: '++id, syncId, key, value, updatedAt',
+      uploads: '++id, syncId, type, fileName, size, status, localPath, remoteUrl, createdAt',
+      workshops: '++id, syncId, type, name, specialty, isDefault, createdAt',
+      motorcycles: '++id, syncId, brand, model, year, plate, color, vin, purchaseDate, purchaseOrigin, sellerName, initialMileage, currentMileage, displacement, tankCapacity, notes, createdAt, updatedAt',
+      customThemes: '++id, syncId, name, brand, createdAt',
+      invoices: '++id, syncId, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      maintenances: '++id, syncId, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
+      motoDocuments: '++id, syncId, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      tires: '++id, syncId, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
+      documentTypes: '++id, syncId, code, name, hasExpiration, isInsurance, createdAt',
+      manuals: '++id, syncId, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt',
+      customMotoModels: 'id, syncId, name, fallbackImage, isCustom, createdAt'
     })
 
-    this.customMotoModels.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
+    // Helper para hooks de sincronización
+    const setupSyncHooks = (table) => {
+      table.hook('creating', (primKey, obj) => {
+        obj.updatedAt = new Date().toISOString()
+        obj.syncId = obj.syncId || crypto.randomUUID()
+        this.settings.put({ key: 'sync_dirty', value: true, updatedAt: new Date().toISOString() })
+      })
+      table.hook('updating', (modifications, primKey, obj) => {
+        modifications.updatedAt = new Date().toISOString()
+        this.settings.put({ key: 'sync_dirty', value: true, updatedAt: new Date().toISOString() })
+      })
+      table.hook('deleting', () => {
+        this.settings.put({ key: 'sync_dirty', value: true, updatedAt: new Date().toISOString() })
+      })
+    }
+
+    this.tables.forEach(table => {
+      if (table.name !== 'syncMeta' && table.name !== 'settings') {
+        setupSyncHooks(table)
+      }
     })
-    this.customMotoModels.hook('updating', (modifications, primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.customMotoModels.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    
-    this.manuals.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.manuals.hook('updating', (modifications, primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.manuals.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    
-    // Motorcycles hooks for db:changed events
-    this.motorcycles.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      obj.updatedAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.motorcycles.hook('updating', (modifications, primKey, obj, trans) => {
-      modifications.updatedAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.motorcycles.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    
-    this.tracks.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      obj.updatedAt = new Date()
-    })
-    this.tracks.hook('updating', (modifications, primKey, obj, trans) => {
-      modifications.updatedAt = new Date()
-    })
-    this.invoices.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.invoices.hook('updating', (primKey, obj, trans) => {
-      obj.updatedAt = new Date()
-    })
-    this.maintenances.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.maintenances.hook('updating', (primKey, obj, trans) => {
-      obj.updatedAt = new Date()
-    })
-    this.images.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.maintenance.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.settings.hook('creating', (primKey, obj, trans) => {
-      obj.updatedAt = new Date()
-    })
-    this.settings.hook('updating', (modifications, primKey, obj, trans) => {
-      modifications.updatedAt = new Date()
-    })
-    this.invoices.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.maintenances.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-    })
-    this.motoDocuments.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.motoDocuments.hook('updating', (modifications, primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.motoDocuments.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.tires.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.tires.hook('updating', (modifications, primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.tires.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.documentTypes.hook('creating', (primKey, obj, trans) => {
-      obj.createdAt = new Date()
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.documentTypes.hook('updating', (modifications, primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
-    this.documentTypes.hook('deleting', (primKey, obj, trans) => {
-      window.dispatchEvent(new CustomEvent('db:changed'))
-    })
+
   }
 
   async saveTrack(trackData, points = []) {
