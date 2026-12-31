@@ -88,6 +88,7 @@ export const AuthProvider = ({ children }) => {
   const [syncStatus, setSyncStatus] = useState('idle')
   const [isLoading, setIsLoading] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
+  const [lastBackupInfo, setLastBackupInfo] = useState(null)
 
   useEffect(() => {
     const checkDirty = async () => {
@@ -206,6 +207,14 @@ export const AuthProvider = ({ children }) => {
           }
         } catch (err) {
           console.warn('[AuthContext] No se pudo sincronizar accessToken:', err)
+        }
+        
+        // Get the last backup info from sessionStorage (set on Drive init)
+        try {
+          const stored = sessionStorage.getItem('motoatlas:lastBackupFile')
+          if (stored) setLastBackupInfo(JSON.parse(stored))
+        } catch (e) {
+          console.warn('[AuthContext] Error reading backup file from sessionStorage:', e)
         }
         
         const now = Date.now()

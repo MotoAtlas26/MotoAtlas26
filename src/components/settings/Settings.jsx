@@ -71,7 +71,7 @@ export const Settings = () => {
     saveSetting 
   } = useGPX()
   const { getWorkshops, saveWorkshop, editWorkshop, removeWorkshop, getMotorcycles, saveMotorcycle, editMotorcycle, removeMotorcycle, getCustomThemes, saveCustomTheme, editCustomTheme, removeCustomTheme, getCustomMotoModels, saveCustomMotoModel, updateCustomMotoModel, removeCustomMotoModel: removeCustomMotoModelDB, getAllTires, saveTire, updateTire, deleteTire, getAllDocumentTypes, saveDocumentType, updateDocumentType, deleteDocumentType } = useDatabase()
-  const { user, isConnected, syncStatus, lastSync, error: authError, connect, disconnect, syncNow } = useAuth()
+  const { user, isConnected, syncStatus, lastSync, error: authError, connect, disconnect, syncNow, lastBackupInfo } = useAuth()
   const [backups, setBackups] = useState([])
   const [loadingBackups, setLoadingBackups] = useState(false)
   const [syncing, setSyncing] = useState(false)
@@ -1401,7 +1401,7 @@ export const Settings = () => {
             ? 'Tus datos se sincronizan automáticamente entre dispositivos.' 
             : 'Conecta tu cuenta de Google para sincronizar tus datos entre dispositivos. Puedes usar MotoAtlas26 en modo local sin cuenta.'}
         >
-          <GoogleDriveSyncCard variant="settings" showTitle={false} showDescription={false} />
+          <GoogleDriveSyncCard variant="settings" showTitle={false} showDescription={false} lastBackupInfo={lastBackupInfo} />
         </SettingCard>
 
         {/* PWA Install Button */}

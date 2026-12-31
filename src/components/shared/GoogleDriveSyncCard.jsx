@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { useAuth, syncNow, restoreFromDrive } from '../../context/AuthContext';
 import { db } from '../../services/db';
 
-export function GoogleDriveSyncCard({ showTitle = true, showDescription = false, db: propDb }) {
+export function GoogleDriveSyncCard({ showTitle = true, showDescription = false, db: propDb, lastBackupInfo }) {
   const auth = useAuth();
   const activeDb = propDb || db;
   const {
@@ -34,8 +34,17 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
     setSyncStatus('syncing');
     try {
       await connect();
-      setSyncStatus('success');
-      setTimeout(() => setSyncStatus('idle'), 3000);
+      
+      // After connecting, check for backup files in Drive
+      const { lastBackupInfo } = auth;
+      if (lastBackupInfo) {
+        // Update the sync status to reflect the remote backup
+        setSyncStatus('success');
+        setTimeout(() => setSyncStatus('idle'), 3000);
+      } else {
+        setSyncStatus('success');
+        setTimeout(() => setSyncStatus('idle'), 3000);
+      }
     } catch (err) {
       setSyncStatus('error');
       setTimeout(() => setSyncStatus('idle'), 3000);
@@ -104,7 +113,24 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
   const formatLastSynced = (timestamp) => {
     if (!timestamp) return 'Nunca';
     const date = new Date(timestamp);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleString('es-ES', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  // Determinar el estado basado en la comparación de revisiones
+  const getSyncStatusText = (lastBackupInfo, lastSyncedRevisionId) => {
+    if (!lastBackupInfo) return 'Al día';
+    if (!lastSyncedRevisionId) return 'Copia disponible en Drive';
+    
+    // Si la revisión remota es diferente a la local, hay copia disponible
+    if (lastBackupInfo.headRevisionId !== lastSyncedRevisionId) {
+      return 'Copia disponible en Drive';
+    }
+    
+    return 'Al día';
   };
 
   const cardStyle = { maxWidth: '420px', margin: '0 auto', textAlign: 'center' };
@@ -149,14 +175,27 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
           </div>
 
           <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'var(--color-text-muted, #6b7280)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-              <span>Última copia:</span>
-              <span>{formatLastSynced(lastSync)}</span>
-            </div>
+            {/* Mostrar información de la última copia desde Drive */}
+            {lastBackupInfo ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                <span>Última copia:</span>
+                <span>{formatLastSynced(lastBackupInfo.modifiedTime)}</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                <span>Última copia:</span>
+                <span>Nunca</span>
+              </div>
+            )}
+            
+            {/* Determinar y mostrar el estado correcto */}
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Estado:</span>
-              <span style={{ fontWeight: 600, color: isSyncing ? '#2563eb' : '#166534' }}>
-                {isSyncing ? 'Guardando copia...' : 'Al día'}
+              <span style={{ 
+                fontWeight: 600, 
+                color: isSyncing ? '#2563eb' : getSyncStatusText(lastBackupInfo, lastSync) 
+              }}>
+                {isSyncing ? 'Guardando copia...' : getSyncStatusText(lastBackupInfo, lastSync)}
               </span>
             </div>
           </div>

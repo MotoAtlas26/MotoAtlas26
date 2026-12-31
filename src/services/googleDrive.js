@@ -6,6 +6,9 @@ const API_BASE = 'https://www.googleapis.com/drive/v3'
 const UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3'
 const CHUNK_SIZE = 8 * 1024 * 1024 // 8 MB chunks for resumable upload
 
+// Patrones para buscar backups por nombre
+const BACKUP_NAME_PATTERN = /^MotoAtlas26-backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.json$/
+
 let tokenClient = null
 let accessToken = null
 let tokenExpiry = null
@@ -52,6 +55,43 @@ export function clearSessionFromStorage() {
   localStorage.removeItem(STORAGE_KEYS.LAST_SYNC)
 }
 
+// List backup files from Google Drive, searching by name pattern
+// Searches in both appDataFolder and root Drive
+export async function listBackupFiles() {
+  // First try in appDataFolder (if previously saved there)
+  let files = []
+  
+  try {
+    const appResponse = await authenticatedFetch(`${API_BASE}/files?q=name='${DB_FILE_NAME}' and '${ARCHIVOS_FOLDER_NAME}' in parents and trashed=false`)
+    const appResult = await appResponse.json()
+    if (appResult.files && appResult.files.length > 0) {
+      // Filter by backup name pattern and sort by modifiedTime desc
+      files = appResult.files
+        .filter(f => BACKUP_NAME_PATTERN.test(f.name))
+        .sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime))
+    }
+  } catch (e) {
+    console.warn('[Google Drive] Error listing backups in appDataFolder:', e)
+  }
+  
+  // If no backups found in appDataFolder, search in root Drive
+  if (!files || files.length === 0) {
+    try {
+      const rootResponse = await authenticatedFetch(`${API_BASE}/files?q=mimeType='application/json' and name='${DB_FILE_NAME}' and trashed=false`)
+      const rootResult = await rootResponse.json()
+      if (rootResult.files && rootResult.files.length > 0) {
+        files = rootResult.files
+          .filter(f => BACKUP_NAME_PATTERN.test(f.name))
+          .sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime))
+      }
+    } catch (e) {
+      console.warn('[Google Drive] Error listing backups in root Drive:', e)
+    }
+  }
+  
+  return files || []
+}
+
 export function initGoogleClient(clientId) {
   if (!window.google || !window.google.accounts) {
     setTimeout(() => initGoogleClient(clientId), 500);
@@ -96,6 +136,30 @@ export function initGoogleClient(clientId) {
       accessToken = null
       tokenExpiry = null
     }
+  }
+  
+  // When client is initialized, list backup files from Drive to determine last sync status
+  // This will be called after token is available
+  if (isInitialized && accessToken) {
+    listBackupFiles().then(files => {
+      if (files && files.length > 0) {
+        // Use the most recent backup file
+        const latestFile = files[0]
+        // Store the file info in sessionStorage for the UI to use
+        try {
+          sessionStorage.setItem('motoatlas:lastBackupFile', JSON.stringify({
+            id: latestFile.id,
+            name: latestFile.name,
+            modifiedTime: latestFile.modifiedTime,
+            headRevisionId: latestFile.headRevisionId
+          }))
+        } catch (e) {
+          console.warn('[Google Drive] Error guardando info de backup:', e)
+        }
+      }
+    }).catch(err => {
+      console.warn('[Google Drive] Error listing backups on init:', err)
+    })
   }
   
   return tokenClient
@@ -360,6 +424,10 @@ export async function syncFromDrive(db) {
   const fileResponse = await authenticatedFetch(`${API_BASE}/files/${file.id}?alt=media`)
   const remoteData = await fileResponse.json()
   
+  // Determinar si hay copia disponible en Drive (revisión remota más reciente que local)
+  const syncMeta = await db.syncMeta.get('sync') || { lastSyncedRevisionId: null }
+  const hasNewerCopyInDrive = file.headRevisionId !== syncMeta.lastSyncedRevisionId && file.headRevisionId !== null
+  
   // Fusión LWW al restaurar usando syncId
   for (const table of db.tables) {
     if (table.name === 'syncMeta' || table.name === 'settings') continue
@@ -378,6 +446,7 @@ export async function syncFromDrive(db) {
     await table.bulkPut(Array.from(merged.values()))
   }
   
+  // Always update sync metadata with remote revision
   await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: file.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString())
   
@@ -415,7 +484,19 @@ export async function syncFromDrive(db) {
 }
 
 export function getConnectionStatus() {
-  return { hasToken: !!accessToken }
+  // Check for backup file info from sessionStorage (set on init)
+  let lastBackupInfo = null
+  try {
+    const stored = sessionStorage.getItem('motoatlas:lastBackupFile')
+    if (stored) lastBackupInfo = JSON.parse(stored)
+  } catch (e) {
+    console.warn('[Google Drive] Error reading backup file from sessionStorage:', e)
+  }
+  
+  return { 
+    hasToken: !!accessToken,
+    lastBackupInfo  // { id, name, modifiedTime, headRevisionId } or null
+  }
 }
 
 export function getLastSync() {
