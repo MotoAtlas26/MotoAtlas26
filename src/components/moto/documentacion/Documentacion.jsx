@@ -332,7 +332,24 @@ export const Documentacion = () => {
 
   return (
     <>
-      <SectionHeader title="Documentos" subtitle="Gestión de documentación de motos" />
+      <SectionHeader
+        title="Documentos"
+        subtitle="Gestión de documentación de motos"
+        actions={
+          motos.length > 0 && !showForm && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                resetForm()
+                setShowForm(true)
+              }}
+            >
+              <UploadIcon size={18} style={{ marginRight: 'var(--space-1)' }} /> Añadir Documento
+            </button>
+          )
+        }
+      />
 
       {/* Add/Edit Form Card - Inline below header */}
       {showForm && (
