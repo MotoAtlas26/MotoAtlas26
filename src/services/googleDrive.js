@@ -247,68 +247,61 @@ async function uploadBlobResumable(fileBlob, fileName, mimeType, folderId) {
   ].join('\r\n')
   
   // Use resumable upload URL
-  const uploadUrl = `${UPLOAD_BASE}/files?uploadType=resumable&supportsAllFeatures=true`
-  
+  const uploadUrl = `${UPLOAD_BASE}/files?uploadType=resumable`
+
   // Start the resumable session
   const initResponse = await authenticatedFetch(uploadUrl, {
     method: 'POST',
     headers: {
-      'Content-Type': `multipart/related; boundary="${boundary}"`
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': mimeType,
+      'X-Upload-Content-Length': fileBlob.size
     },
-    body: metadata
+    body: JSON.stringify(metadata)
   })
-  
-  if (initResponse.status !== 308) {
+
+  if (initResponse.status !== 200) {
     throw new Error(`Error starting resumable upload: ${initResponse.status}`)
   }
-  
-  const uploadUrlWithSession = initResponse.headers.get('Location') || uploadUrl
-  
+
+  const uploadUrlWithSession = initResponse.headers.get('Location')
+
   // Calculate number of chunks
   const totalSize = fileBlob.size
-  const numChunks = Math.ceil(totalSize / CHUNK_SIZE)
   
   // Upload each chunk
   let currentOffset = 0
-  const chunks = []
-  
+
   while (currentOffset < totalSize) {
     const end = Math.min(currentOffset + CHUNK_SIZE, totalSize)
     const chunk = fileBlob.slice(currentOffset, end)
     
-    const chunkResponse = await authenticatedFetch(uploadUrlWithSession, {
-      method: 'PUT',
-      headers: {
-        'Content-Range': `bytes ${currentOffset}-${end - 1}/${totalSize}`,
-        'Content-Length': chunk.size,
-        'Content-Type': mimeType || 'application/octet-stream'
-      },
-      body: chunk
-    })
-    
-    if (!chunkResponse.ok) {
-      throw new Error(`Error uploading chunk at offset ${currentOffset}: ${chunkResponse.status}`)
+    try {
+      const chunkResponse = await fetch(uploadUrlWithSession, {
+        method: 'PUT',
+        headers: {
+          'Content-Range': `bytes ${currentOffset}-${end - 1}/${totalSize}`,
+          'Content-Length': chunk.size,
+          'Content-Type': mimeType || 'application/octet-stream'
+        },
+        body: chunk
+      })
+      
+      if (chunkResponse.status !== 308 && chunkResponse.status !== 200 && chunkResponse.status !== 201) {
+        throw new Error(`Error uploading chunk at offset ${currentOffset}: ${chunkResponse.status}`)
+      }
+      
+      currentOffset = end
+    } catch (err) {
+      console.error(`[Google Drive] Error en chunk:`, err)
+      throw err
     }
-    
-    // Get the next session URL if available
-    const nextUrl = chunkResponse.headers.get('Location')
-    if (nextUrl) {
-      // Continue with next chunk using the same session
-    }
-    
-    currentOffset = end
   }
   
-  // Finalize the upload
-  const finalizeResponse = await authenticatedFetch(`${uploadUrlWithSession}&uploadType=resumable`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': `application/json; charset=UTF-8`
-    }
-  })
-  
-  const finalResult = await finalizeResponse.json()
-  return finalResult.id
+  // Finalize the upload (the last PUT already finalized it if status 200/201)
+  // We don't need an extra POST if the last PUT returned 200/201
+  return null // The file ID is usually returned in the final response
 }
 
 async function authenticatedFetch(url, options = {}) {

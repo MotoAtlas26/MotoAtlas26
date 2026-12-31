@@ -1401,7 +1401,7 @@ export const Settings = () => {
             ? 'Tus datos se sincronizan automáticamente entre dispositivos.' 
             : 'Conecta tu cuenta de Google para sincronizar tus datos entre dispositivos. Puedes usar MotoAtlas26 en modo local sin cuenta.'}
         >
-          <GoogleDriveSyncCard variant="settings" showTitle={false} showDescription={false} lastBackupInfo={lastBackupInfo} />
+          <GoogleDriveSyncCard variant="settings" showTitle={false} showDescription={false} lastBackupInfo={lastBackupInfo} error={authError} />
         </SettingCard>
 
         {/* PWA Install Button */}

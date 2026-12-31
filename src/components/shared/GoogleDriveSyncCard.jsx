@@ -120,6 +120,16 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
     });
   };
 
+  const formatLastSyncContext = (timestamp) => {
+    if (!timestamp) return 'Nunca';
+    const date = new Date(timestamp);
+    return date.toLocaleString('es-ES', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      year: 'numeric'
+    });
+  };
+
   // Determinar el estado basado en la comparación de revisiones
   const getSyncStatusText = (lastBackupInfo, lastSyncedRevisionId) => {
     if (!lastBackupInfo) return 'Al día';
@@ -176,17 +186,10 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
 
           <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'var(--color-text-muted, #6b7280)' }}>
             {/* Mostrar información de la última copia desde Drive */}
-            {lastBackupInfo ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span>Última copia:</span>
-                <span>{formatLastSynced(lastBackupInfo.modifiedTime)}</span>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span>Última copia:</span>
-                <span>Nunca</span>
-              </div>
-            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+              <span>Última copia:</span>
+              <span>{formatLastSyncContext(lastSync)}</span>
+            </div>
             
             {/* Determinar y mostrar el estado correcto */}
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -198,6 +201,13 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
                 {isSyncing ? 'Guardando copia...' : getSyncStatusText(lastBackupInfo, lastSync)}
               </span>
             </div>
+            
+            {/* Mostrar error si existe */}
+            {error && (
+              <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#dc2626' }}>
+                {error}
+              </div>
+            )}
           </div>
         </>
       )}
