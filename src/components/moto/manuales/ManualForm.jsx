@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TrashIcon, PlusIcon, UploadIcon } from '../../shared/Icons';
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
+import { MAINTENANCE_CATEGORIES } from '../mantenimiento/MantenimientoConstants'
 
 // Estilo compartido para inputs, selects y textareas (modo oscuro compatible)
 const inputStyle = {
@@ -19,13 +20,9 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const [motoId, setMotoId] = useState(defaultMotoId || '');
   const [manualType, setManualType] = useState(defaultType);
   const [title, setTitle] = useState('');
-  // Auto-assign 'General' category for owner and workshop manual types
-  const [category, setCategory] = useState(() => {
-    if (initialData && (initialData.manualType === 'owner' || initialData.manualType === 'workshop')) {
-      return initialData.category || 'General';
-    }
-    return 'General';
-  });
+  // When creating new (no initialData), start without preselection (value="")
+  // When editing, preserve existing category
+  const [category, setCategory] = useState(() => initialData?.category || '');
   const [specs, setSpecs] = useState([]);
   const [steps, setSteps] = useState([]);
   const [newStepText, setNewStepText] = useState('');
@@ -36,31 +33,13 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [categoriesList, setCategoriesList] = useState([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
-  // Load categories from DB on mount
+  // Load categories from constants on mount
   useEffect(() => {
-    const loadCategories = async () => {
-      const { getMaintenanceCategories } = useDatabase()
-      const data = await getMaintenanceCategories()
-      // Normalize names for deduplication: trim + lowercase
-      const normalize = (s) => (s || '').trim().toLowerCase()
-      const seen = new Set()
-      const unique = []
-      for (const c of data) {
-        const name = c.nombre || c.name || c.category || ''
-        if (!seen.has(normalize(name))) {
-          seen.add(normalize(name))
-          unique.push(name)
-        }
-      }
-      // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
-      const sorted = unique.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
-      setCategoriesList(sorted)
-      setCategoriesLoaded(true)
-    }
-    if (!categoriesLoaded) loadCategories()
-  }, [getMaintenanceCategories, categoriesLoaded]);
+    // Sort alphabetically in Spanish, case-insensitive, ignoring leading/trailing spaces
+    const sorted = sortAlphabetically(MAINTENANCE_CATEGORIES, (c) => c)
+    setCategoriesList(sorted)
+  }, []);
 
   // Validar que el motoId seleccionado existe en la lista de motos
   const isValidMotoId = motos.some((m) => String(m.id) === String(motoId));
@@ -188,7 +167,6 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
             value={motoId}
             onChange={(e) => setMotoId(e.target.value)}
             required
-            disabled={motos.length === 0}
             className="form-select"
           >
             {motos.length === 0 ? (
@@ -244,7 +222,7 @@ export default function ManualForm({ motos = [], initialData = null, defaultType
             className="form-select"
           >
             <option value="">Selecciona una categoría</option>
-            {sortedCategories.map((cat) => (
+            {categoriesList.map((cat) => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>
