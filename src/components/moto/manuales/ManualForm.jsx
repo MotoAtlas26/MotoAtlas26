@@ -16,6 +16,14 @@ const inputStyle = {
   fontSize: '0.875rem',
 };
 
+const createEmptySpec = () => ({
+  id: Date.now() + Math.random(),
+  screw: '',
+  torque: '',
+  pageRef: '',
+  comment: ''
+});
+
 export default function ManualForm({ motos = [], initialData = null, defaultType = 'diy', defaultMotoId, onSave, onCancel }) {
   const [motoId, setMotoId] = useState(defaultMotoId || '');
   const [manualType, setManualType] = useState(defaultType);
