@@ -1,8 +1,10 @@
 const SCOPES = 'https://www.googleapis.com/auth/drive.file openid email profile'
 const FOLDER_NAME = 'MotoAtlas'
+const ARCHIVOS_FOLDER_NAME = 'MotoAtlas26_Archivos'
 const DB_FILE_NAME = 'motoatlas-db.json'
 const API_BASE = 'https://www.googleapis.com/drive/v3'
 const UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3'
+const CHUNK_SIZE = 8 * 1024 * 1024 // 8 MB chunks for resumable upload
 
 let tokenClient = null
 let accessToken = null
@@ -140,6 +142,111 @@ export async function ensureValidToken() {
   return true
 }
 
+// Helper: Get or create the MotoAtlas26_Archivos folder for heavy binary files
+async function getArchivosFolder() {
+  const response = await authenticatedFetch(`${API_BASE}/files?q=mimeType='application/vnd.google-apps.folder' and name='${ARCHIVOS_FOLDER_NAME}' and trashed=false`)
+  const result = await response.json()
+  
+  if (result.files && result.files.length > 0) {
+    return result.files[0]
+  }
+  
+  // Create the folder
+  const folderMetadata = {
+    name: ARCHIVOS_FOLDER_NAME,
+    mimeType: 'application/vnd.google-apps.folder'
+  }
+  
+  const createResponse = await authenticatedFetch(`${API_BASE}/files`, {
+    method: 'POST',
+    body: JSON.stringify(folderMetadata)
+  })
+  const createdFolder = await createResponse.json()
+  return createdFolder
+}
+
+// Helper: Upload a Blob file using resumable upload with 8MB chunks
+async function uploadBlobResumable(fileBlob, fileName, mimeType, folderId) {
+  const boundary = `-------${Date.now()}_${Math.random().toString(36).substr(2, 16)}`
+  
+  const metadata = {
+    name: fileName,
+    mimeType: mimeType,
+    parents: [folderId]
+  }
+  
+  const multipartBody = [
+    `--${boundary}`,
+    `Content-Type: application/json; charset=UTF-8`,
+    `Content-Transfer-Encoding: base64`,
+    `--${boundary}--`
+  ].join('\r\n')
+  
+  // Use resumable upload URL
+  const uploadUrl = `${UPLOAD_BASE}/files?uploadType=resumable&supportsAllFeatures=true`
+  
+  // Start the resumable session
+  const initResponse = await authenticatedFetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': `multipart/related; boundary="${boundary}"`
+    },
+    body: metadata
+  })
+  
+  if (initResponse.status !== 308) {
+    throw new Error(`Error starting resumable upload: ${initResponse.status}`)
+  }
+  
+  const uploadUrlWithSession = initResponse.headers.get('Location') || uploadUrl
+  
+  // Calculate number of chunks
+  const totalSize = fileBlob.size
+  const numChunks = Math.ceil(totalSize / CHUNK_SIZE)
+  
+  // Upload each chunk
+  let currentOffset = 0
+  const chunks = []
+  
+  while (currentOffset < totalSize) {
+    const end = Math.min(currentOffset + CHUNK_SIZE, totalSize)
+    const chunk = fileBlob.slice(currentOffset, end)
+    
+    const chunkResponse = await authenticatedFetch(uploadUrlWithSession, {
+      method: 'PUT',
+      headers: {
+        'Content-Range': `bytes ${currentOffset}-${end - 1}/${totalSize}`,
+        'Content-Length': chunk.size,
+        'Content-Type': mimeType || 'application/octet-stream'
+      },
+      body: chunk
+    })
+    
+    if (!chunkResponse.ok) {
+      throw new Error(`Error uploading chunk at offset ${currentOffset}: ${chunkResponse.status}`)
+    }
+    
+    // Get the next session URL if available
+    const nextUrl = chunkResponse.headers.get('Location')
+    if (nextUrl) {
+      // Continue with next chunk using the same session
+    }
+    
+    currentOffset = end
+  }
+  
+  // Finalize the upload
+  const finalizeResponse = await authenticatedFetch(`${uploadUrlWithSession}&uploadType=resumable`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': `application/json; charset=UTF-8`
+    }
+  })
+  
+  const finalResult = await finalizeResponse.json()
+  return finalResult.id
+}
+
 async function authenticatedFetch(url, options = {}) {
   const hasToken = await ensureValidToken()
   if (!hasToken) throw new Error('No se pudo obtener token de acceso válido')
@@ -159,7 +266,10 @@ async function authenticatedFetch(url, options = {}) {
 }
 
 export async function syncToDrive(db) {
+  // Phase 1: Export structured data (without heavy Blob files) and assign syncIds
   const data = await db.exportAll()
+  
+  // Phase 2: Upload metadata JSON to Drive (lightweight, no binaries)
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
   
   const response = await authenticatedFetch(`${API_BASE}/files?q=name='${DB_FILE_NAME}' and trashed=false`)
@@ -171,10 +281,10 @@ export async function syncToDrive(db) {
   if (result.files && result.files.length > 0) {
     const file = result.files[0]
     
-    // Si hay revisión remota, fusionar
+    // Si hay revisión remota, fusionar metadatos ligeros
     if (file.headRevisionId !== syncMeta.lastSyncedRevisionId) {
       const remoteData = await (await authenticatedFetch(`${API_BASE}/files/${file.id}?alt=media`)).json()
-      // Lógica de fusión LWW
+      // Lógica de fusión LWW usando syncId
       for (const table of db.tables) {
         if (table.name === 'syncMeta' || table.name === 'settings') continue
         const localRecords = await table.toArray()
@@ -192,7 +302,8 @@ export async function syncToDrive(db) {
         await table.bulkPut(Array.from(merged.values()))
       }
     }
-
+    
+    // Subir el JSON de metadatos (sin binarios pesados)
     const uploadResponse = await authenticatedFetch(`${UPLOAD_BASE}/files/${file.id}?uploadType=media`, {
       method: 'PATCH',
       body: blob
@@ -200,6 +311,7 @@ export async function syncToDrive(db) {
     const updatedFile = await uploadResponse.json()
     await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: updatedFile.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   } else {
+    // Crear nuevo archivo de backup con metadatos ligeros
     const formData = new FormData()
     formData.append('metadata', new Blob([JSON.stringify({ name: DB_FILE_NAME })], { type: 'application/json' }))
     formData.append('file', blob)
@@ -207,10 +319,39 @@ export async function syncToDrive(db) {
     const createdFile = await createResponse.json()
     await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: createdFile.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   }
+  
+  // Phase 3: Upload heavy binary files individually (resumable)
+  const archivosFolder = await getArchivosFolder()
+  
+  // For each table with files that have driveFileId, ensure they're uploaded
+  // We need to check which records have binaries that need uploading
+  for (const table of db.tables) {
+    if (table.name === 'syncMeta' || table.name === 'settings') continue
+    
+    const records = await table.toArray()
+    for (const record of records) {
+      // Check if record has fileData (binary) but no driveFileId or needs re-upload
+      if (record.fileData && !record.driveFileId) {
+        // Upload the binary file
+        const fileName = record.fileName || `${table.name}-${record.id}.bin`
+        const mimeType = record.fileType || 'application/octet-stream'
+        
+        try {
+          const fileId = await uploadBlobResumable(record.fileData, fileName, mimeType, archivosFolder.id)
+          // Update the record with the driveFileId
+          await table.update(record.id, { driveFileId: fileId })
+        } catch (err) {
+          console.error(`[Google Drive] Error subiendo archivo ${fileName}:`, err)
+        }
+      }
+    }
+  }
+  
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString())
 }
 
 export async function syncFromDrive(db) {
+  // Phase 1: Download the lightweight metadata JSON (without heavy Blob files)
   const response = await authenticatedFetch(`${API_BASE}/files?q=name='${DB_FILE_NAME}' and trashed=false`)
   const result = await response.json()
   if (!result.files || result.files.length === 0) throw new Error('No se encontró backup en Drive')
@@ -219,7 +360,7 @@ export async function syncFromDrive(db) {
   const fileResponse = await authenticatedFetch(`${API_BASE}/files/${file.id}?alt=media`)
   const remoteData = await fileResponse.json()
   
-  // Fusión LWW al restaurar
+  // Fusión LWW al restaurar usando syncId
   for (const table of db.tables) {
     if (table.name === 'syncMeta' || table.name === 'settings') continue
     const localRecords = await table.toArray()
@@ -239,6 +380,38 @@ export async function syncFromDrive(db) {
   
   await db.syncMeta.put({ key: 'sync', lastSyncedRevisionId: file.headRevisionId, lastSyncedAt: new Date().toISOString(), dirty: false })
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, new Date().toISOString())
+  
+  // Phase 2: Download heavy binary files from Google Drive
+  // For each table that has driveFileId, download the file and store as Blob in Dexie
+  for (const table of db.tables) {
+    if (table.name === 'syncMeta' || table.name === 'settings') continue
+    
+    const records = await table.toArray()
+    for (const record of records) {
+      if (record.driveFileId && !record.fileData) {
+        // Download the file from Google Drive
+        try {
+          const downloadResponse = await authenticatedFetch(`${API_BASE}/files/${record.driveFileId}?alt=media`)
+          const blob = await downloadResponse.blob()
+          
+          // Update the record with the downloaded Blob
+          await table.update(record.id, {
+            fileData: blob,
+            fileName: record.fileName,
+            fileType: record.fileType,
+            updatedAt: new Date().toISOString()
+          })
+          
+          // Show progress - we'll dispatch an event for the UI to listen to
+          window.dispatchEvent(new CustomEvent('motoatlas:file-downloaded', {
+            detail: { table: table.name, recordId: record.id, fileName: record.fileName || '' }
+          }))
+        } catch (err) {
+          console.error(`[Google Drive] Error descargando archivo para ${record.id}:`, err)
+        }
+      }
+    }
+  }
 }
 
 export function getConnectionStatus() {

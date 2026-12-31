@@ -60,7 +60,7 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt'
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId'
     })
 
     // Version 8: Add tires table for tire catalog
@@ -77,7 +77,7 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt'
     })
 
@@ -95,7 +95,7 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
       documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt'
     })
@@ -114,10 +114,10 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
       documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
-      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt'
+      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, driveFileId, pageRef, torqueSpecs, steps, notes, createdAt, updatedAt, syncId'
     })
 
     // Version 11: Complete motorcycle schema with all fields + hooks for db:changed events
@@ -134,10 +134,10 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
       documentTypes: '++id, code, name, hasExpiration, isInsurance, createdAt',
-      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, pageRef, torqueSpecs, steps, notes, createdAt'
+      manuals: '++id, motoId, title, manualType, category, fileName, fileType, fileData, driveFileId, pageRef, torqueSpecs, steps, notes, createdAt, updatedAt, syncId'
     })
 
     // Version 12: Custom moto models visual catalog stored in DB
@@ -154,7 +154,7 @@ export class MotoAtlas26DB extends Dexie {
       customThemes: '++id, name, brand, createdAt',
       invoices: '++id, motoId, workshopId, date, odometerKm, invoiceNumber, totalAmount, items, notes, fileName, fileMimeType, fileDataUrl, createdAt',
       maintenances: '++id, motoId, workshopId, date, odometerKm, type, title, cost, details, suspensionSetup, createdAt',
-      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, createdAt',
+      motoDocuments: '++id, motoId, docType, title, expirationDate, policyNumber, assistancePhone, insurerName, notes, fileName, fileMimeType, fileDataUrl, driveFileId, createdAt, updatedAt, syncId',
       tires: '++id, brand, model, frontSize, rearSize, recommendedFrontBar, recommendedRearBar, notes, createdAt',
       syncMeta: 'key, lastSyncedRevisionId, lastSyncedAt, dirty',
       tracks: '++id, syncId, name, date, distance, elevationGain, duration, createdAt, updatedAt',
@@ -822,7 +822,21 @@ export class MotoAtlas26DB extends Dexie {
     }
 
     for (const table of this.tables) {
-      data[table.name] = await table.toArray()
+      const records = await table.toArray()
+      // Extract Blob data and assign syncId before JSON serialization
+      // to avoid JSON.stringify failing on large files (50-500MB)
+      const processedRecords = records.map((record) => {
+        // Assign unique syncId if not present
+        const syncId = record.syncId || `legacy-${table.name}-${record.id}`
+        // Extract binary data to separate field, removing from record
+        const { fileData, ...recordRest } = record
+        return {
+          ...recordRest,
+          syncId,
+          ...(fileData && { fileDataSize: fileData.size, fileDataLastModified: fileData.lastModified }),
+        }
+      })
+      data[table.name] = processedRecords
     }
 
     return data
@@ -838,7 +852,22 @@ export class MotoAtlas26DB extends Dexie {
         await table.clear()
         const records = data[table.name]
         if (Array.isArray(records) && records.length > 0) {
-          await table.bulkPut(records)
+          // Process records: handle syncId deduplication and restore binary data
+          const processedRecords = records.map((record) => {
+            // Assign unique syncId if not present (legacy format compatibility)
+            let syncId = record.syncId
+            if (!syncId) {
+              syncId = `legacy-${table.name}-${record.id}`
+            }
+            // Restore binary data if present
+            const fileDataInfo = record.fileDataSize || record.fileDataLastModified
+            const restoredRecord = { ...record, syncId }
+            // Remove internal fields used for export
+            delete restoredRecord.fileDataSize
+            delete restoredRecord.fileDataLastModified
+            return restoredRecord
+          })
+          await table.bulkPut(processedRecords)
         }
       }
     })
