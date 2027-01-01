@@ -20,6 +20,7 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
 
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [restoreConfirmMessage, setRestoreConfirmMessage] = useState('');
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const handleSynced = () => {
@@ -71,15 +72,18 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
   const handleSyncNow = async () => {
     if (!activeDb) {
       console.error('[GoogleDriveSyncCard] DB no disponible');
+      setError('Base de datos no disponible');
       return;
     }
     
+    setError(null);
     try {
       await syncNow({ db: activeDb, uploadBackup, setSyncStatus, connect });
       setSyncStatus('success');
       setTimeout(() => setSyncStatus('idle'), 3000);
     } catch (err) {
       console.error('[GoogleDriveSyncCard] Error en sincronización:', err);
+      setError(err.message || 'Error en la sincronización');
       setSyncStatus('error');
       setTimeout(() => setSyncStatus('idle'), 3000);
     }
@@ -97,10 +101,12 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
     if (!activeDb) return;
     setShowRestoreConfirm(false);
     setRestoreConfirmMessage('');
+    setError(null);
     try {
       await restoreFromDrive({ db: activeDb, downloadBackup, setSyncStatus, connect });
       setRestoreConfirmMessage('Datos restaurados desde Google Drive');
     } catch (err) {
+      setError(err.message || 'Error al restaurar');
       setRestoreConfirmMessage('Error al restaurar: ' + err.message);
     }
   };
