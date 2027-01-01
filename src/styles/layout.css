@@ -7,9 +7,12 @@
 .master-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   background: var(--color-canvas);
   position: relative;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .master-content {
@@ -121,6 +124,7 @@
 .app-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
 }
 
@@ -133,7 +137,10 @@
   flex-direction: column;
   flex-shrink: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   transition: width var(--transition-base), transform var(--transition-base);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .sidebar.collapsed {

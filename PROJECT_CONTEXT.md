@@ -1,6 +1,6 @@
 # MotoLog - Contexto Estructural del Proyecto
 
-> Generado el 12/14/2026, 6:42:13 PM
+> Generado el 1/1/2027, 11:08:54 AM
 > Para agentes de IA. No editar. Regenerar: npm run graph:generate
 
 ## Estructura de Directorios
@@ -46,6 +46,7 @@
       📄 Manuales.jsx
   📁 settings
     📄 CatalogDetailView.jsx
+    📄 GoogleDriveSyncCard.jsx
     📄 Settings.jsx
   📁 shared
     📄 BlobImage.jsx
@@ -233,7 +234,7 @@
 
 ### Icons
 - Archivo: src/components/shared/Icons.jsx
-- Exports: HomeIcon, MapIcon, UploadIcon, TracksIcon, SunIcon, MoonIcon, CFMotoGoldIcon, CFMotoNeutralIcon, MotoIcon, RouteIcon, ImageIcon, TrashIcon, SettingsIcon, FolderIcon, RefreshCwIcon, ClockIcon, CheckIcon, CheckCircleIcon, AlertCircleIcon, DownloadIcon, EditIcon, WrenchIcon, UserIcon, PaletteIcon, PlusIcon, CloudIcon, CloudOffIcon, SyncIcon, LogOutIcon, UserCircleIcon, ShieldIcon, ChevronRightIcon, FileTextIcon, FileIcon, PhoneIcon, EyeIcon, AlertIcon, CalendarIcon, ChevronLeftIcon, CircleIcon, BookIcon, XIcon
+- Exports: HomeIcon, MapIcon, UploadIcon, TracksIcon, SunIcon, MoonIcon, CFMotoGoldIcon, CFMotoNeutralIcon, MotoIcon, RouteIcon, ImageIcon, TrashIcon, SettingsIcon, FolderIcon, RefreshCwIcon, ClockIcon, CheckIcon, CheckCircleIcon, AlertCircleIcon, DownloadIcon, EditIcon, WrenchIcon, UserIcon, PaletteIcon, PlusIcon, CloudIcon, CloudOffIcon, SyncIcon, LogOutIcon, UserCircleIcon, ExternalLinkIcon, ShieldIcon, ChevronRightIcon, FileTextIcon, FileIcon, PhoneIcon, EyeIcon, AlertIcon, CalendarIcon, ChevronLeftIcon, CircleIcon, BookIcon, DocumentIcon, XIcon
 
 ### InstallAppButton
 - Archivo: src/components/shared/InstallAppButton.jsx
@@ -385,7 +386,7 @@
 - Importa **{ MotoDashboard }** desde `./MotoDashboard`
 - Importa **{ Facturas }** desde `./Facturas`
 - Importa **Manuales** desde `./manuales/Manuales`
-- Importa **{ TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, ShieldIcon, BookIcon }** desde `../shared/Icons`
+- Importa **{ TrashIcon, UploadIcon, FileTextIcon, PlusIcon, HomeIcon, WrenchIcon, FolderIcon, BookIcon, DocumentIcon }** desde `../shared/Icons`
 
 ### src/components/moto/MotoDashboard.jsx
 - Importa **{ useDatabase }** desde `../../hooks/useDatabase`
@@ -403,7 +404,7 @@
 - Importa **{ DocumentacionViewer }** desde `./DocumentacionViewer`
 - Importa **{ DocumentacionList }** desde `./DocumentacionList`
 - Importa **{ useNavigate }** desde `react-router-dom`
-- Importa **{ sortAlphabetically }** desde `../../../utils/sort`
+- Importa **{ sortAlphabetically, getOptionLabel, sortOptionsAlphabetically }** desde `../../../utils/sort`
 - Importa **{ formatMotoName }** desde `../../../utils/formatters`
 
 ### src/components/moto/documentacion/DocumentacionForm.jsx
@@ -416,7 +417,7 @@
 ### src/components/moto/documentacion/DocumentacionList.jsx
 - Importa **React** desde `react`
 - Importa **{ formatDate, formatFileSize }** desde `../../../utils/formatters`
-- Importa **{ TrashIcon, EditIcon, EyeIcon, DownloadIcon, CalendarIcon, PhoneIcon, ShieldIcon, FileIcon, UploadIcon }** desde `../../shared/Icons`
+- Importa **{ TrashIcon, EditIcon, EyeIcon, CalendarIcon, FileIcon, UploadIcon }** desde `../../shared/Icons`
 
 ### src/components/moto/documentacion/DocumentacionViewer.jsx
 - Importa **React** desde `react`
@@ -456,6 +457,7 @@
 - Importa **{ FacturaForm }** desde `./FacturaForm`
 - Importa **{ FacturaList }** desde `./FacturaList`
 - Importa **{ FacturaViewerModal }** desde `./FacturaViewerModal`
+- Importa **{ sortOptionsAlphabetically, getOptionLabel }** desde `../../../utils/sort`
 
 ### src/components/moto/facturas/FormFields.jsx
 - Importa **{ useState, useEffect }** desde `react`
@@ -490,15 +492,17 @@
 - Importa **{ MantenimientoForm }** desde `./MantenimientoForm`
 - Importa **{ MantenimientoList }** desde `./MantenimientoList`
 - Importa **{ MAINTENANCE_CATEGORIES }** desde `./MantenimientoConstants`
+- Importa **{ sortOptionsAlphabetically, getOptionLabel }** desde `../../../utils/sort`
 
 ### src/components/moto/mantenimiento/MantenimientoForm.jsx
 - Importa **{ MAINTENANCE_CATEGORIES, SUSPENSION_FIELDS }** desde `./MantenimientoConstants`
+- Importa **{ useDatabase }** desde `../../../hooks/useDatabase`
 - Importa **{ sortAlphabetically }** desde `../../../utils/sort`
 - Importa **{ formatMotoName }** desde `../../../utils/formatters`
 - Importa **{ SuspensionSetupForm }** desde `./SuspensionSetupForm`
 
 ### src/components/moto/mantenimiento/MantenimientoList.jsx
-- Importa **{ MAINTENANCE_CATEGORIES }** desde `./MantenimientoConstants`
+- Importa **{ useDatabase }** desde `../../../hooks/useDatabase`
 - Importa **{ EmptyState }** desde `../../../components/shared`
 - Importa **{ formatMotoName }** desde `../../../utils/formatters`
 
@@ -510,9 +514,10 @@
 - Importa **{ TrashIcon, PlusIcon, UploadIcon }** desde `../../shared/Icons`
 - Importa **{ sortAlphabetically }** desde `../../../utils/sort`
 - Importa **{ formatMotoName }** desde `../../../utils/formatters`
+- Importa **{ MAINTENANCE_CATEGORIES }** desde `../mantenimiento/MantenimientoConstants`
 
 ### src/components/moto/manuales/ManualViewerModal.jsx
-- Importa **{ CheckIcon, DownloadIcon, XIcon }** desde `../../shared/Icons`
+- Importa **{ CheckIcon, DownloadIcon, XIcon, ExternalLinkIcon }** desde `../../shared/Icons`
 
 ### src/components/moto/manuales/Manuales.jsx
 - Importa **{ useDatabase }** desde `../../../hooks/useDatabase`
@@ -520,6 +525,7 @@
 - Importa **ManualForm** desde `./ManualForm`
 - Importa **ManualViewerModal** desde `./ManualViewerModal`
 - Importa **{ useNavigate }** desde `react-router-dom`
+- Importa **{ sortOptionsAlphabetically, getOptionLabel }** desde `../../../utils/sort`
 
 ### src/components/settings/CatalogDetailView.jsx
 - Importa **{ MotoIcon, WrenchIcon, PaletteIcon, PlusIcon, EditIcon, TrashIcon, ChevronLeftIcon, ShieldIcon, CircleIcon }** desde `../shared/Icons`

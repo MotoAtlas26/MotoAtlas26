@@ -6,6 +6,17 @@ import { GPXProvider } from './context/GPXContext'
 import App from './App'
 import './index.css'
 
+// Request storage persistence to avoid IndexedDB/Dexie purging on mobile
+if (navigator?.storage?.persist) {
+  navigator.storage.persist()
+    .then((persisted) => {
+      console.log('[Storage] Persistencia de almacenamiento:', persisted ? 'activada' : 'no disponible');
+    })
+    .catch((error) => {
+      console.warn('[Storage] Error al solicitar persistencia:', error);
+    });
+}
+
 // Apply theme BEFORE React renders to prevent flash
 initTheme()
 
