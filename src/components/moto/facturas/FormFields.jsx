@@ -24,6 +24,7 @@ export const FormFields = ({
   const [motosList, setMotosList] = useState(motosProp || [])
   const [workshopsList, setWorkshopsList] = useState(workshopsProp || [])
   const [selectedWorkshopFromInvoice, setSelectedWorkshopFromInvoice] = useState('')
+  const sortedMotos = useMemo(() => [...motosList].sort((a, b) => formatMotoName(a).localeCompare(formatMotoName(b), 'es', { sensitivity: 'base' })), [motosList])
 
   useEffect(() => {
     const loadMotos = async () => {
