@@ -1,7 +1,16 @@
 import React from 'react'
 
+// Count detected fields (non-null values)
+function countDetectedFields(parsedData) {
+  const fields = ['date', 'invoiceNumber', 'odometerKm', 'workshopMatch', 'items', 'totalAmount', 'plate']
+  if (!parsedData) return 0
+  return fields.filter(field => parsedData[field] !== null && parsedData[field] !== undefined && parsedData[field] !== '').length
+}
+
 export const ParsedDataPreview = ({ parsedData }) => {
   if (!parsedData) return null
+
+  const fieldsDetected = countDetectedFields(parsedData)
 
   return (
     <div className="parsed-preview">
@@ -32,6 +41,9 @@ export const ParsedDataPreview = ({ parsedData }) => {
         <span>Total:</span>
         <span>{parsedData.totalAmount !== null ? parsedData.totalAmount + ' €' : 'No detectado'}</span>
       </div>
+      {fieldsDetected > 0 && (
+        <p className="small-text">Factura analizada · {fieldsDetected} campos detectados</p>
+      )}
     </div>
   )
 }

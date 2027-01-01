@@ -9,7 +9,7 @@ import { FormFields } from './FormFields'
 import { TrashIcon } from '../../shared/Icons'
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
-const { parseInvoiceFile } = invoiceParser
+const { parseInvoiceFile, matchWorkshop } = invoiceParser
 
 export const FacturaForm = ({
   motos: motosProp,
@@ -106,22 +106,38 @@ export const FacturaForm = ({
       setParsedData(result)
       setFileLoading(false)
 
-      // Auto-fill form if data was extracted
-      if (result.date) setDate(result.date)
-      if (result.invoiceNumber) setInvoiceNumber(result.invoiceNumber)
-      if (result.odometerKm !== null) setOdometerKm(result.odometerKm)
-      if (result.workshopMatch) setWorkshopId(result.workshopId)
-      if (result.totalAmount !== null) {
-        // Set total amount as initial reference
+      // Auto-fill form if data was extracted (only if field is empty - don't overwrite user edits)
+      if (result.date && !date) setDate(result.date)
+      if (result.invoiceNumber && !invoiceNumber) setInvoiceNumber(result.invoiceNumber)
+      if (result.odometerKm !== null && odometerKm === 0) setOdometerKm(result.odometerKm)
+      if (result.workshopMatch && !workshopId) setWorkshopId(result.workshopMatch.id)
+      if (result.totalAmount !== null && totalAmount === 0) setTotalAmount(result.totalAmount)
+      if (result.items && result.items.length > 0 && items.length === 0) {
+        // Merge parsed items with manual items, don't overwrite existing
+        const parsed = result.items.map(item => ({
+          id: item.id || crypto.randomUUID(),
+          description: item.description || item.concept || '',
+          quantity: Number(item.quantity) || 1,
+          unitPrice: Number(item.unitPrice) || Number(item.price) || 0
+        }))
+        setItems(parsed)
       }
-      if (result.items && result.items.length > 0) {
-        // Show extracted items notice
+
+      // Try to match motorcycle by plate from extracted text
+      if (result.plate && !selectedMotoId) {
+        const motorcycles = await db.motorcycles.toArray()
+        const match = motorcycles.find(m => 
+          m.plate && m.plate.toLowerCase().includes(result.plate.toLowerCase())
+        )
+        if (match) {
+          setSelectedMotoId(match.id)
+        }
       }
     } catch (error) {
       setFileLoading(false)
       console.error('Error parsing invoice PDF:', error)
     }
-  }, [workshops])
+  }, [workshops, date, invoiceNumber, odometerKm, workshopId, totalAmount, items.length, selectedMotoId])
 
   // Save invoice
   const handleSave = useCallback(async () => {
@@ -234,7 +250,7 @@ export const FacturaForm = ({
       />
 
       {/* PDF Upload Zone */}
-      <UploadZone file={file} fileLoading={fileLoading} onFileChange={handleFileChange} />
+      <UploadZone file={file} fileLoading={fileLoading} onFileChange={handleFileChange} parsedData={parsedData} />
 
       {/* Parsed Data Preview */}
       <ParsedDataPreview parsedData={parsedData} />
