@@ -58,7 +58,9 @@ export const MotoAtlas26Logo = ({
           whiteSpace: 'nowrap',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.1em'
+          gap: '0.1em',
+          overflow: 'visible',
+          textOverflow: 'clip'
         }}>
           <span style={{ color: 'var(--color-text-primary)' }}>MOTO</span>
           <span style={{ color: 'var(--color-primary)' }}>ATLAS</span>

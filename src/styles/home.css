@@ -322,3 +322,13 @@
     font-size: var(--font-size-xs);
   }
 }
+.home-hero-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 1rem;
+  box-sizing: border-box;
+  overflow: visible;
+}
