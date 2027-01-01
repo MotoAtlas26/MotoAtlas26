@@ -54,6 +54,19 @@ Para cada archivo: qué módulos importa y de dónde.
 
 ## 🛠️ Reglas de Desarrollo Obligatorias
 
+### 0. Regla de Oro: Edición Quirúrgica y Protección de Zonas Terminadas
+- **Alcance estricto:** Modifica únicamente los archivos, funciones y líneas directamente necesarios para resolver la petición actual. Prohibido refactorizar, reorganizar o limpiar componentes vecinos no mencionados.
+- **Preservación de UI y funcionalidades existentes:** Nunca elimines ni ocultes botones de acción (como `+ Añadir Documento`, `+ Añadir Manual`, `+ Nueva Factura`, `+ Nuevo Mantenimiento`), barras de filtros, campos de formulario, validaciones ni callbacks que ya existan y funcionen, salvo que el usuario pida explícitamente eliminarlos.
+- **Ediciones quirúrgicas (no reescrituras completas):** Aplica cambios puntuales sobre el bloque afectado en lugar de reescribir archivos completos desde cero.
+- **Auditoría obligatoria con `git diff`:** Antes de dar por terminada cualquier tarea, ejecuta `git diff` para comprobar línea por línea que no se ha borrado por accidente ningún botón, importación, hook o comportamiento previo, y ejecuta `npm run build` para validar la compilación.
+- **Módulos cerrados (PROHIBIDO modificar salvo petición explícita del usuario):**
+  - `src/components/moto/manuales/` (**Manuales** — cerrado y validado).
+- **Protección de contrato de datos en módulos cerrados:**
+  - Aunque `src/components/moto/manuales/` esté cerrado, comparte `src/services/db.js` y `src/services/googleDrive.js`.
+  - **Prohibido** renombrar, eliminar o cambiar el tipo de la tabla `manuales` ni de sus campos existentes en `src/services/db.js` (incluidos `motoId`, `syncId`, `driveFileId`, `updatedAt` y el campo del archivo `Blob`/PDF).
+  - Cualquier cambio futuro en `src/services/db.js` debe hacerse exclusivamente mediante una nueva versión incremental (`db.version(siguiente)`) manteniendo intactas todas las tablas y esquemas anteriores.
+  - Si se modifica `src/services/db.js` o `src/services/googleDrive.js`, es obligatorio comprobar que **Manuales** sigue cargando, filtrando y sincronizando sin errores antes de cerrar la tarea.
+
 ### 1. Persistencia única en Dexie (`src/services/db.js`) y Sincronización Drive
 - Todos los datos de negocio y catálogos que alimentan desplegables (motos, talleres/proveedores, categorías, tipos de documento, etc.) deben leerse, crearse, editarse y borrarse exclusivamente en **Dexie** (`import { db } from '.../services/db'`, usando siempre nombres de tabla reales definidos en `src/services/db.js`).
 - Prohibido guardar o leer datos de negocio o listas de formularios en `localStorage`. Si se detectan claves heredadas de catálogos en `localStorage`, deben migrarse una sola vez a Dexie (deduplicando por texto normalizado sin distinguir mayúsculas ni espacios) mediante una nueva versión de esquema (`db.version(...)`) y eliminarse después.
