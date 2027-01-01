@@ -117,23 +117,11 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
   };
 
   const formatLastSynced = (timestamp) => {
-    if (!timestamp) return 'Nunca';
-    const date = new Date(timestamp);
-    return date.toLocaleString('es-ES', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      year: 'numeric'
-    });
+    return formatBackupDate(timestamp);
   };
 
   const formatLastSyncContext = (timestamp) => {
-    if (!timestamp) return 'Nunca';
-    const date = new Date(timestamp);
-    return date.toLocaleString('es-ES', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      year: 'numeric'
-    });
+    return formatBackupDate(timestamp);
   };
 
   // Determinar el estado basado en la comparación de revisiones
@@ -194,7 +182,7 @@ export function GoogleDriveSyncCard({ showTitle = true, showDescription = false,
             {/* Mostrar información de la última copia desde Drive */}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
               <span>Última copia:</span>
-              <span>{formatLastSyncContext(lastSync)}</span>
+              <span>{formatBackupDate(lastSync)}</span>
             </div>
             
             {/* Determinar y mostrar el estado correcto */}
