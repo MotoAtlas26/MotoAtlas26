@@ -62,11 +62,12 @@ Para cada archivo: qué módulos importa y de dónde.
 - **Módulos cerrados (PROHIBIDO modificar salvo petición explícita del usuario):**
   - `src/components/moto/manuales/` (**Manuales** — cerrado y validado).
   - `src/components/settings/` (**Configuración** y `GoogleDriveSyncCard.jsx` — cerrado y validado).
+  - `src/components/moto/documentacion/` (**Documentación** — cerrado y validado).
 - **Protección de contrato de datos en módulos cerrados:**
   - Aunque estos módulos estén cerrados, comparten `src/services/db.js`, `src/services/googleDrive.js` y `src/context/AuthContext.jsx`.
-  - **Prohibido** renombrar, eliminar o cambiar el tipo de las tablas y campos existentes en `src/services/db.js` usados por **Manuales** y **Configuración** (`manuales`, `talleres`, catálogos de configuración, `_syncMeta`, `motoId`, `syncId`, `driveFileId`, `updatedAt`, `lastSyncedAt` y los adjuntos `Blob`/PDF).
+  - **Prohibido** renombrar, eliminar o cambiar el tipo de las tablas y campos existentes en `src/services/db.js` usados por **Manuales**, **Configuración** y **Documentación** (`manuales`, `motoDocuments`, `documentTypes`, `talleres`, catálogos de configuración, `_syncMeta`, `motoId`, `syncId`, `driveFileId`, `updatedAt`, `lastSyncedAt` y los adjuntos `Blob`/PDF).
   - Cualquier cambio futuro en `src/services/db.js` debe hacerse exclusivamente mediante una nueva versión incremental (`db.version(siguiente)`) manteniendo intactas todas las tablas y esquemas anteriores.
-  - Si se modifica `src/services/db.js`, `src/services/googleDrive.js` o `src/context/AuthContext.jsx`, es obligatorio verificar que **Manuales** y **Configuración** siguen cargando, filtrando y realizando copias/restauraciones en Drive sin errores antes de cerrar la tarea.
+  - Si se modifica `src/services/db.js`, `src/services/googleDrive.js` o `src/context/AuthContext.jsx`, es obligatorio verificar que **Manuales**, **Configuración** y **Documentación** siguen cargando, filtrando, visualizando PDFs y sincronizando con Drive sin errores antes de cerrar la tarea.
 
 ### 1. Persistencia única en Dexie (`src/services/db.js`) y Sincronización Drive
 - Todos los datos de negocio y catálogos que alimentan desplegables (motos, talleres/proveedores, categorías, tipos de documento, etc.) deben leerse, crearse, editarse y borrarse exclusivamente en **Dexie** (`import { db } from '.../services/db'`, usando siempre nombres de tabla reales definidos en `src/services/db.js`).
