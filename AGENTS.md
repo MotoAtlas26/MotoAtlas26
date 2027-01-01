@@ -54,10 +54,12 @@ Para cada archivo: qué módulos importa y de dónde.
 
 ## 🛠️ Reglas de Desarrollo Obligatorias
 
-### 1. Persistencia única en Dexie (`src/services/db.js`)
+### 1. Persistencia única en Dexie (`src/services/db.js`) y Sincronización Drive
 - Todos los datos de negocio y catálogos que alimentan desplegables (motos, talleres/proveedores, categorías, tipos de documento, etc.) deben leerse, crearse, editarse y borrarse exclusivamente en **Dexie** (`import { db } from '.../services/db'`, usando siempre nombres de tabla reales definidos en `src/services/db.js`).
 - Prohibido guardar o leer datos de negocio o listas de formularios en `localStorage`. Si se detectan claves heredadas de catálogos en `localStorage`, deben migrarse una sola vez a Dexie (deduplicando por texto normalizado sin distinguir mayúsculas ni espacios) mediante una nueva versión de esquema (`db.version(...)`) y eliminarse después.
 - Deduplicar siempre las opciones cargadas en desplegables (por ejemplo, evitar entradas repetidas como `Mantenimiento propio (DIY)`).
+- En copias de seguridad de Google Drive (`src/services/googleDrive.js`), mantener separados los metadatos JSON ligeros (con fusión LWW por `syncId` y `updatedAt`) de los binarios pesados (`Blob` / PDFs de manuales y documentos), subiendo estos últimos de forma individual mediante `uploadType=resumable` por bloques de 8 MB (sin el parámetro `supportsAllFeatures=true`).
+- Mostrar siempre la fecha de **Última copia** en formato `dd/mm/aa HH:mm` (24 horas).
 
 ### 2. Reglas de desplegables `<select>` en formularios de alta
 - Aplica a todos los formularios de creación (`MantenimientoForm.jsx` como referencia, `facturas/FormFields.jsx`, `FacturaForm.jsx`, modal `"Añadir Documento"` en `documentacion/` y `manuales/ManualForm.jsx`).
@@ -78,6 +80,12 @@ Para cada archivo: qué módulos importa y de dónde.
 ### 5. Seguridad en callbacks y verificación
 - Verificar que las props de cierre/guardado (`onClose`, `onCancel`, `onSave`) coincidan exactamente entre padre e hijo e invocarlas con encadenamiento opcional (`onClose?.()`).
 - Ejecutar siempre `npm run build` tras cada cambio para confirmar que compila sin errores.
+
+### 6. Preparación para versión móvil futura (Android / iOS - PWA y Capacitor)
+- **Almacenamiento persistente y abstracción de archivos pesados:** solicitar persistencia del almacenamiento (`navigator.storage?.persist?.()`) al arrancar la aplicación para evitar purgas de IndexedDB/Dexie en navegadores móviles, encapsular la lectura/escritura de binarios pesados (`Blob` / PDFs) en un servicio único (por ejemplo `src/services/fileStorage.js`) y liberar siempre con `URL.revokeObjectURL(...)` los enlaces temporales.
+- **Navegación y rutas híbridas:** navegar siempre mediante React Router (`useNavigate`, `<Link>`) evitando redirecciones absolutas con `window.location.href = '/...'` y usando `import.meta.env.BASE_URL` para activos estáticos.
+- **Aislamiento de autenticación OAuth:** mantener todo el flujo de inicio de sesión y tokens de Google Drive centralizado exclusivamente en `src/context/AuthContext.jsx` y `src/services/googleDrive.js`, sin acoplar llamadas directas a `window.google` dentro de componentes visuales.
+- **Diseño táctil y Safe Areas (`mobile-ready`):** utilizar `100dvh` en lugar de `100vh` en contenedores de pantalla completa y modales, respetar `env(safe-area-inset-top)` y `env(safe-area-inset-bottom)` en barras fijas y modales, garantizar un área táctil mínima de `44px` de altura en botones, `<select>` e inputs, y no ocultar acciones esenciales detrás de `:hover`.
 
 ## 🚀 Uso Recomendado para Nuevos Agentes
 
