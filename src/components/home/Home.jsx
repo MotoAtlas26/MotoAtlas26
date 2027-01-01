@@ -88,7 +88,7 @@ export const Home = () => {
     <div className="home-container">
       {/* ── Bloque Superior: Cabecera y Moto Protagonista ── */}
       <div className="home-hero">
-        <MotoAtlas26Logo width={120} height={120} className="home-logo" />
+        <MotoAtlas26Logo className="home-logo" style={{ width: "min(100%, 340px)", height: "auto", maxWidth: "100%" }} />
         
         <div className="home-moto-wrapper">
           {motoImage && !imageError ? (
