@@ -269,8 +269,8 @@ function categorizeItem(description) {
   if (/aceite|motor|lubricante/i.test(lower)) return 'mantenimiento'
   if (/filtro|filtros/i.test(lower)) return 'filtros'
   if (/neumatico|llanta|neumatico/i.test(lower)) return 'neumáticos'
-  if /repuestos|pieza|recambio/i.test(lower) return 'repuestos'
-  if /lavado|limpieza|estetica/i.test(lower) return 'estetica'
+  if (/repuestos|pieza|recambio/i.test(lower)) return 'repuestos'
+  if (/lavado|limpieza|estetica/i.test(lower)) return 'estetica'
   return 'otros'
 }
 

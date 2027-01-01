@@ -27,7 +27,7 @@ export const UploadZone = ({ file, fileLoading, onFileChange, parsedData }) => {
     setIsDragging(false)
     const droppedFile = e.dataTransfer?.files?.[0]
     if (droppedFile && onFileChange) {
-      onFileChange(x target: { files: [droppedFile] } })
+      onFileChange({ target: { files: [droppedFile] } })
     }
   }
 
