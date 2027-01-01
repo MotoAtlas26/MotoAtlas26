@@ -93,6 +93,31 @@ export const Documentacion = () => {
   const [showForm, setShowForm] = useState(false)
   const [editingDoc, setEditingDoc] = useState(null)
   const [viewerDoc, setViewerDoc] = useState(null)
+  const [viewerUrl, setViewerUrl] = useState(null)
+
+  useEffect(() => {
+    if (viewerDoc && viewerDoc.fileDataUrl) {
+      let blob
+      if (viewerDoc.fileDataUrl.startsWith('data:')) {
+        const byteString = atob(viewerDoc.fileDataUrl.split(',')[1])
+        const mimeString = viewerDoc.fileDataUrl.split(',')[0].split(':')[1].split(';')[0]
+        const ab = new ArrayBuffer(byteString.length)
+        const ia = new Uint8Array(ab)
+        for (let i = 0; i < byteString.length; i++) {
+          ia[i] = byteString.charCodeAt(i)
+        }
+        blob = new Blob([ab], { type: mimeString })
+      } else {
+        // Assume it's already a Blob or handle as needed
+        blob = viewerDoc.fileDataUrl
+      }
+      const url = URL.createObjectURL(blob)
+      setViewerUrl(url)
+      return () => URL.revokeObjectURL(url)
+    } else {
+      setViewerUrl(null)
+    }
+  }, [viewerDoc])
 
   const [formData, setFormData] = useState({
     motoId: selectedMoto || '',
@@ -219,17 +244,17 @@ export const Documentacion = () => {
     e.preventDefault()
     setSaving(true)
     try {
-      let fileDataUrl = null
+      let fileData = null
       let fileName = ''
       let fileMimeType = ''
       if (formData.file) {
         fileName = formData.file.name
         fileMimeType = formData.file.type
-        fileDataUrl = await new Promise(resolve => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(reader.result)
-          reader.readAsDataURL(formData.file)
-        })
+        fileData = formData.file
+      } else {
+        fileData = editingDoc?.fileDataUrl || null
+        fileName = editingDoc?.fileName || ''
+        fileMimeType = editingDoc?.fileMimeType || ''
       }
 
       const selectedDocType = documentTypes.find(t => t.code === formData.docType)
@@ -243,9 +268,9 @@ export const Documentacion = () => {
         assistancePhone: selectedDocType?.isInsurance ? (formData.assistancePhone || null) : null,
         insurerName: selectedDocType?.isInsurance ? (formData.insurerName || null) : null,
         notes: formData.notes || null,
-        fileName: formData.file ? fileName : (editingDoc?.fileName || null),
-        fileMimeType: formData.file ? fileMimeType : (editingDoc?.fileMimeType || null),
-        fileDataUrl: formData.file ? fileDataUrl : (editingDoc?.fileDataUrl || null)
+        fileName: fileName,
+        fileMimeType: fileMimeType,
+        fileDataUrl: fileData
       }
 
       if (editingDoc) {
@@ -316,12 +341,27 @@ export const Documentacion = () => {
 
   const downloadFile = (doc) => {
     // Trigger download
-    const url = doc.fileDataUrl || doc.fileName
-    if (url) {
+    let blob
+    if (doc.fileDataUrl && doc.fileDataUrl.startsWith('data:')) {
+      const byteString = atob(doc.fileDataUrl.split(',')[1])
+      const mimeString = doc.fileDataUrl.split(',')[0].split(':')[1].split(';')[0]
+      const ab = new ArrayBuffer(byteString.length)
+      const ia = new Uint8Array(ab)
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i)
+      }
+      blob = new Blob([ab], { type: mimeString })
+    } else {
+      blob = doc.fileDataUrl
+    }
+    
+    if (blob) {
+      const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       a.download = doc.fileName || 'documento'
       a.click()
+      URL.revokeObjectURL(url)
     }
   }
 
@@ -462,6 +502,7 @@ export const Documentacion = () => {
       <Modal isOpen={!!viewerDoc} onClose={closeViewer} title={viewerDoc?.title || 'Ver Documento'} size="xl">
         <DocumentacionViewer
           viewerDoc={viewerDoc}
+          viewerUrl={viewerUrl}
           documentTypes={documentTypes}
           motos={motos}
           onClose={closeViewer}
