@@ -301,7 +301,7 @@ export const Documentacion = () => {
   const handleDelete = async (doc) => {
     if (confirm('¿Estás seguro de eliminar este documento?')) {
       try {
-        await deleteMotoDocument(doc.id)
+        await deleteMotoDocument(doc)
         loadDocuments()
       } catch (err) {
         console.error('Error eliminando documento:', err)

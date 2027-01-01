@@ -513,7 +513,7 @@ export class MotoAtlas26DB extends Dexie {
   }
 
   async deleteMotoDocument(id) {
-    return await this.motoDocuments.delete(id)
+    const k=typeof id==="object"&&id?id.id:id;if(k!=null)return await this.motoDocuments.delete(k);const f=await this.motoDocuments.filter(d=>(id?.syncId&&d.syncId===id.syncId)||(d.title===id?.title&&String(d.motoId)===String(id?.motoId))).first();if(f?.id!=null)return await this.motoDocuments.delete(f.id)
   }
 
   // ============ NEUMÁTICOS (CATÁLOGO) ============
