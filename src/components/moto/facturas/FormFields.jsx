@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { db } from '../../../services/db'
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
@@ -17,10 +17,13 @@ export const FormFields = ({
   notes,
   setNotes,
   motos: motosProp,
-  workshops,
-  disabled = false
+  workshops: workshopsProp,
+  disabled = false,
+  initialWorkshopName // Nuevo: nombre de taller extraído de la factura
 }) => {
   const [motosList, setMotosList] = useState(motosProp || [])
+  const [workshopsList, setWorkshopsList] = useState(workshopsProp || [])
+  const [selectedWorkshopFromInvoice, setSelectedWorkshopFromInvoice] = useState('')
 
   useEffect(() => {
     const loadMotos = async () => {
@@ -30,8 +33,58 @@ export const FormFields = ({
     loadMotos()
   }, [])
 
-  const sortedMotos = sortAlphabetically(motosList, formatMotoName)
-  const sortedWorkshops = sortAlphabetically(workshops, (w) => w.name)
+  useEffect(() => {
+    const loadWorkshops = async () => {
+      const list = await db.workshops.toArray()
+      // Deduplicate and sort alphabetically in Spanish
+      const deduped = list.filter(
+        (w, index, self) =>
+          index ===
+          self.findIndex(
+            (w2) => w2.name.replace(/[\s\-]+/g, '').toUpperCase() === w.name.replace(/[\s\-]+/g, '').toUpperCase()
+          )
+      )
+      const sorted = deduped.sort((a, b) =>
+        a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
+      )
+      setWorkshopsList(sorted)
+    }
+    loadWorkshops()
+  }, [])
+
+  // Auto-detect workshop from invoice name when initialWorkshopName changes
+  useEffect(() => {
+    if (initialWorkshopName && workshopsList.length > 0) {
+      const normalizedInput = initialWorkshopName.replace(/[\s\-]+/g, '').toUpperCase()
+      // Try to find exact match
+      const match = workshopsList.find(
+        (w) => w.name.replace(/[\s\-]+/g, '').toUpperCase() === normalizedInput
+      )
+      if (match) {
+        setSelectedWorkshopFromInvoice(match.id)
+      } else {
+        // Try fuzzy match - check if any workshop contains the input
+        const fuzzyMatch = workshopsList.find((w) =>
+          w.name.replace(/[\s\-]+/g, '').toUpperCase().includes(normalizedInput) ||
+          normalizedInput.includes(w.name.replace(/[\s\-]+/g, '').toUpperCase())
+        )
+        if (fuzzyMatch) {
+          setSelectedWorkshopFromInvoice(fuzzyMatch.id)
+        }
+      }
+    }
+  }, [initialWorkshopName, workshopsList])
+
+  // Compute sorted workshops with the "Selecciona un taller" option first
+  const sortedWorkshops = useMemo(() => {
+    const base = workshopsList.map((w) => ({ ...w, label: w.name }))
+    return [
+      { label: '-- Selecciona un taller --', value: '' },
+      ...base.sort((a, b) =>
+        a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })
+      )
+    ]
+  }, [workshopsList])
 
   return (
     <div className="form-grid" style={{
@@ -59,17 +112,22 @@ export const FormFields = ({
       <div className="form-group">
         <label>Taller / Origen</label>
         <select
-          value={workshopId || ''}
+          value={workshopId !== undefined ? workshopId : selectedWorkshopFromInvoice !== '' ? selectedWorkshopFromInvoice : ''}
           onChange={(e) => setWorkshopId(e.target.value)}
           className="form-select"
         >
           <option value="">-- Selecciona un taller --</option>
           {sortedWorkshops.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
+            <option key={w.value} value={w.value}>
+              {w.label}
             </option>
           ))}
-          <option value="diy">DIY (Mantenimiento propio)</option>
+          {/* Opción temporal si el taller no está en Dexie pero viene de la factura */}
+          {initialWorkshopName && selectedWorkshopFromInvoice === '' && (
+            <option value="temp_{initialWorkshopName.replace(/[\s\-]+/g, '_')}">
+              {initialWorkshopName}
+            </option>
+          )}
         </select>
       </div>
 

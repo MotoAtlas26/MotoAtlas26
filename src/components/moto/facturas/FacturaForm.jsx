@@ -37,6 +37,8 @@ export const FacturaForm = ({
   const [validationError, setValidationError] = useState('')
   // Local state for moto selection, initialized from prop (empty for new records, motoId for edit)
   const [selectedMotoId, setSelectedMotoId] = useState(initialData?.motoId || '')
+  // Workshop name extracted from invoice PDF for auto-matching in FormFields
+  const [initialWorkshopName, setInitialWorkshopName] = useState(initialData?.workshopName || '')
 
   // Unified items array: combines parsed items + manual items
   const [items, setItems] = useState(() => {
@@ -271,6 +273,7 @@ export const FacturaForm = ({
         setNotes={setNotes}
         motos={sortedMotos}
         workshops={sortedWorkshops}
+        initialWorkshopName={initialWorkshopName}
       />
 
       {/* Líneas de factura - Tabla editable directa */}

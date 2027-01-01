@@ -11,7 +11,7 @@ async function loadPdfjs() {
   if (!pdfjsLib) {
     pdfjsLib = await import('pdfjs-dist')
     // Set worker source
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString()
   }
   return pdfjsLib
 }
@@ -61,6 +61,7 @@ export function parseInvoiceText(text) {
     workshopName: null,
     items: [],
     totalAmount: null,
+    plate: null,
     rawText: text
   }
 
@@ -172,7 +173,7 @@ export function parseInvoiceText(text) {
     // With € symbol
     /([A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s\.\-\/\(\)]{5,80}?)\s+(\d+[,\.]?\d*)\s*[xX]\s*([\d,]+\.?\d*)\s*€?\s*([\d,]+\.?\d*)/g,
     // Simple: Description - Price
-    /([A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s\.\-\/\(\)]{5,80}?)\s+([\d,]+\.?\d*)\s*€/g
+    /([A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s\.\-\/\(\)]{5,80}?)\s+(\d+[,\.]?\d*)\s*€/g
   ]
 
   const items = []
@@ -209,131 +210,84 @@ export function parseInvoiceText(text) {
     /([\d,]+\.?\d*)\s*€\s*$/m
   ]
 
+  // Apply total patterns
   for (const pattern of totalPatterns) {
     const match = normalizedText.match(pattern)
     if (match && match[1]) {
-      const total = parseFloat(match[1].replace(',', '.'))
-      if (!isNaN(total) && total > 0) {
-        result.totalAmount = total
-        break
-      }
+      result.totalAmount = parseFloat(match[1].replace(',', '.'))
+      break
     }
   }
 
-  // If no total found but we have items, calculate from items
-  if (!result.totalAmount && items.length > 0) {
-    result.totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0)
+  // 7. Extract PLATE NUMBER (matricula) - Spanish format: current (e.g., 3919 NHZ) or provincial old (e.g., X-XXXX-X)
+  const platePattern = /(?:matr[ií]cula|patente|placa|plate)?[:\s]*(\d{4}[\s\-]?[B-DF-HJ-NP-TV-Z]{3}|[A-Z]{1,2}[\s\-]?\d{4}[\s\-]?[A-Z]{1,2})/i
+  result.plate = null // Will be set below
+
+  // Normalize plate function
+  const normalizePlate = (plate) => {
+    return (plate || '').replace(/[\s\-]+/g, '').toUpperCase()
   }
+
+  // Extract plate from text using the pattern
+  const plateMatch = text.match(platePattern)
+  if (plateMatch && plateMatch[1]) {
+    result.plate = plateMatch[1].trim()
+  }
+
+  // Normalize extracted plate for motorcycle matching
+  const normalizedExtractedPlate = normalizePlate(result.plate)
+
+  // 8. Extract WORKSHOP MATCH using matchWorkshop helper
+  result.workshopMatch = matchWorkshop(result.workshopName)
 
   return result
 }
 
 /**
- * Categorize an invoice item based on description
+ * Match workshop name from extracted text against DB workshops
+ * @param {string|undefined} workshopName - Workshop name from PDF text
+ * @param {Array} workshops - Workshops array from DB
+ * @returns {Object|undefined} - Matched workshop or undefined
+ */
+export function matchWorkshop(workshopName, workshops) {
+  if (!workshopName || !workshops) return undefined
+
+  const normalizedWorkshop = workshopName.replace(/[\s\-]+/g, '').toUpperCase()
+
+  return workshops.find(w => 
+    w.name && w.name.replace(/[\s\-]+/g, '').toUpperCase() === normalizedWorkshop
+  )
+}
+
+/**
+ * Categorize invoice item by description
  * @param {string} description - Item description
  * @returns {string} - Category
  */
 function categorizeItem(description) {
-  const desc = description.toLowerCase()
-  
-  if (desc.includes('aceite') || desc.includes('filtro') || desc.includes('lubricante')) {
-    return 'Mantenimiento'
-  }
-  if (desc.includes('neumático') || desc.includes('rueda') || desc.includes('llanta') || desc.includes('goma')) {
-    return 'Neumáticos'
-  }
-  if (desc.includes('freno') || desc.includes('pastilla') || desc.includes('disco')) {
-    return 'Frenos'
-  }
-  if (desc.includes('cadena') || desc.includes('kit arrastre') || desc.includes('piñón') || desc.includes('corona')) {
-    return 'Transmisión'
-  }
-  if (desc.includes('batería') || desc.includes('bateria')) {
-    return 'Eléctrico'
-  }
-  if (desc.includes('revisión') || desc.includes('revision') || desc.includes('mantenimiento')) {
-    return 'Mantenimiento'
-  }
-  if (desc.includes('mano de obra') || desc.includes('mano obra') || desc.includes('trabajo') || desc.includes('horas')) {
-    return 'Mano de obra'
-  }
-  if (desc.includes('iva') || desc.includes('impuesto')) {
-    return 'Impuestos'
-  }
-  
-  return 'Otros'
+  const lower = description.toLowerCase()
+  if (/aceite|motor|lubricante/i.test(lower)) return 'mantenimiento'
+  if (/filtro|filtros/i.test(lower)) return 'filtros'
+  if (/neumatico|llanta|neumatico/i.test(lower)) return 'neumáticos'
+  if /repuestos|pieza|recambio/i.test(lower) return 'repuestos'
+  if /lavado|limpieza|estetica/i.test(lower) return 'estetica'
+  return 'otros'
 }
 
 /**
- * Match extracted workshop name with existing workshops in database
- * @param {string} extractedName - Workshop name from PDF
- * @param {Array} workshops - Array of workshop objects from Dexie
- * @returns {Object|null} - Matched workshop or null
+ * Parse invoice file (PDF or image) and extract data
+ * @param {File|Blob} file - Invoice file
+ * @param {Array} workshops - Workshops list from DB (optional)
+ * @returns {Promise<Object>} - Parsed invoice data with workshop matching
  */
-export function matchWorkshop(extractedName, workshops) {
-  if (!extractedName || !workshops?.length) return null
-  
-  const normalizedExtracted = extractedName.toLowerCase().trim()
-  
-  // Exact match
-  let match = workshops.find(w => w.name.toLowerCase() === normalizedExtracted)
-  if (match) return match
-  
-  // Partial match (workshop name contains extracted or vice versa)
-  match = workshops.find(w => 
-    w.name.toLowerCase().includes(normalizedExtracted) || 
-    normalizedExtracted.includes(w.name.toLowerCase())
-  )
-  if (match) return match
-  
-  // Fuzzy match - check significant words
-  const extractedWords = normalizedExtracted.split(/\s+/).filter(w => w.length > 3)
-  for (const workshop of workshops) {
-    const workshopWords = workshop.name.toLowerCase().split(/\s+/).filter(w => w.length > 3)
-    const commonWords = extractedWords.filter(w => workshopWords.includes(w))
-    if (commonWords.length >= 2 || (commonWords.length === 1 && commonWords[0].length > 5)) {
-      return workshop
-    }
-  }
-  
-  return null
-}
-
-/**
- * Main function to parse an invoice file
- * @param {File} file - PDF or image file
- * @param {Array} workshops - Existing workshops for matching
- * @returns {Promise<Object>} - Parsed invoice data with workshop match
- */
-export async function parseInvoiceFile(file, workshops = []) {
-  let text = ''
-  
-  if (file.type === 'application/pdf') {
-    text = await extractTextFromPDF(file)
-  } else if (file.type.startsWith('image/')) {
-    // For images, we'd need OCR - for now return empty
-    // Could integrate Tesseract.js here in the future
-    text = ''
-  }
-  
+export async function parseInvoiceFile(file, workshops) {
+  const text = await extractTextFromPDF(file)
   const parsed = parseInvoiceText(text)
-  const workshopMatch = matchWorkshop(parsed.workshopName, workshops)
-  
-  return {
-    ...parsed,
-    workshopMatch,
-    fileName: file.name,
-    fileMimeType: file.type,
-    fileSize: file.size,
-    extractedAt: new Date().toISOString(),
-    isAutoExtracted: true
-  }
-}
 
-export default {
-  extractTextFromPDF,
-  parseInvoiceText,
-  parseInvoiceFile,
-  matchWorkshop,
-  categorizeItem
+  // Match workshop if we have a list
+  if (workshops && parsed.workshopName) {
+    parsed.workshopMatch = matchWorkshop(parsed.workshopName, workshops)
+  }
+
+  return parsed
 }
