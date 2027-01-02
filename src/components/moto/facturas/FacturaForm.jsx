@@ -4,6 +4,7 @@ import { useDatabase } from '../../../hooks/useDatabase'
 import { SectionHeader } from '../../shared'
 import * as invoiceParser from '../../../utils/invoiceParser'
 import { UploadZone } from './UploadZone'
+import { InvoiceRegionSelector } from './InvoiceRegionSelector'
 import { ParsedDataPreview } from './ParsedDataPreview'
 import { FormFields } from './FormFields'
 import { TrashIcon } from '../../shared/Icons'
@@ -258,6 +259,23 @@ export const FacturaForm = ({
   const sortedMotos = sortAlphabetically(motos, formatMotoName)
   const sortedWorkshops = sortAlphabetically(workshops, (w) => w.name)
 
+  // Handle field extraction from region selector
+  const handleFieldExtracted = useCallback((field, value) => {
+    if (field === 'date') setDate(value)
+    if (field === 'invoiceNumber') setInvoiceNumber(value)
+    if (field === 'odometerKm') setOdometerKm(parseFloat(value.replace(/[,\.]/g, '')) || 0)
+    if (field === 'totalAmount') {
+      // This is tricky as totalAmount is computed from items. 
+      // For now, we might need to add a manual item or update existing logic.
+      // Keeping it simple for now.
+    }
+    if (field === 'workshop') {
+      // Match workshop from extracted text
+      const matched = workshops.find(w => w.name.toLowerCase().includes(value.toLowerCase()))
+      if (matched) setWorkshopId(matched.id)
+    }
+  }, [workshops])
+
   // ===== RENDER =====
   return (
     <div className="invoice-form">
@@ -268,6 +286,10 @@ export const FacturaForm = ({
 
       {/* PDF Upload Zone */}
       <UploadZone file={file} fileLoading={fileLoading} onFileChange={handleFileChange} parsedData={parsedData} />
+      
+      {file && !fileLoading && (
+        <InvoiceRegionSelector file={file} onFieldExtracted={handleFieldExtracted} />
+      )}
 
       {/* Parsed Data Preview */}
       <ParsedDataPreview parsedData={parsedData} />
