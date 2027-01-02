@@ -114,8 +114,10 @@ export function parseInvoiceText(text) {
   const normalizedText = text.replace(/\s+/g, ' ').trim()
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0)
 
-  // 1. Extract DATE - Multiple formats
+  // 1. Extract DATE - Specific pattern first to avoid F. VENTA
   const datePatterns = [
+    // Fecha factura DD-MM-YYYY (specific, captures before F. VENTA/F. ENTRADA)
+    /fecha\s*(?:de\s*)?factura[:\s]+(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i,
     // DD/MM/YYYY or DD-MM-YYYY
     /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/,
     // YYYY-MM-DD
@@ -125,9 +127,7 @@ export function parseInvoiceText(text) {
     // Fecha: DD/MM/YYYY (before F. VENTA or F. ENTRADA)
     /fecha[:\s]+(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i,
     // Date: YYYY-MM-DD
-    /date[:\s]+(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/i,
-    // Fecha factura DD-MM-YYYY (captures before F. VENTA/F. ENTRADA)
-    /fecha\s+factura[:\s]+(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i
+    /date[:\s]+(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/i
   ]
 
   for (const pattern of datePatterns) {
@@ -162,10 +162,11 @@ export function parseInvoiceText(text) {
     }
   }
 
-  // 2. Extract INVOICE NUMBER
+  // 2. Extract INVOICE NUMBER - Specific pattern first
   const invoicePatterns = [
-    // New pattern for "factura taller RT22834" format
-    /factura\s*taller[:\s]+([A-Z0-9\-\/]+)/i,
+    // New pattern for "factura taller RT22834" format (requires at least 1 digit)
+    /factura\s*(?:taller|n[º°\.]*)[:\s]+([A-Z0-9\-\/]{3,20})/i,
+    // General invoice number patterns
     /(?:factura|invoice|n[º°\.\s]*|num[.\s]*)[:\s]*([A-Z0-9\-\/]+)/i,
     /(?:serie|series)[:\s]*([A-Z0-9\-\/]+)/i,
     /^([A-Z]{1,3}[\-\/]?\d{4,})/m
@@ -179,13 +180,15 @@ export function parseInvoiceText(text) {
     }
   }
 
-  // 3. Extract ODOMETER/KILOMETERS
+  // 3. Extract ODOMETER/KILOMETERS - Specific pattern first
   const kmPatterns = [
-    /(?:km|kil[oó]metros?|kilometraje|od[oó]metro)[:\s]*([\d\.\,]+)/i,
+    // Specific pattern for "kms.: 1.031" format taller español
+    /kms?\.?[:\s]+([\d\.\,]+)/i,
+    // General pattern with explicit colon or dot
+    /(?:kms\.?|kil[oó]metros?|kilometraje|od[oó]metro)[:\s]+([\d\.\,]+)/i,
+    // Loose pattern (avoid capturing "Km 6" from address)
     /([\d\.\,]+)\s*km/i,
-    /kilometraje[:\s]*([\d\.\,]+)/i,
-    // Nuevo patrón para "kms.: 1.031" formato taller español
-    /kms?\.?[:\s]+([\d\.\,]+)/i
+    /kilometraje[:\s]*([\d\.\,]+)/i
   ]
 
   for (const pattern of kmPatterns) {
@@ -264,8 +267,10 @@ export function parseInvoiceText(text) {
 
   result.items = items
 
-  // 6. Extract TOTAL AMOUNT
+  // 6. Extract TOTAL AMOUNT - Specific pattern first
   const totalPatterns = [
+    // Explicit total pattern (avoid taking 0.01 or loose amounts)
+    /(?:total\s*(?:factura|a\s*pagar|importe)?|importe\s*total)[:\s]*([\d\.\,]+)\s*€?/i,
     /(?:total|importe total|total a pagar|total factura)[:\s]*([\d,]+\.?\d*)\s*€/i,
     /(?:total|importe total|total a pagar|total factura)[:\s]*€\s*([\d,]+\.?\d*)/i,
     /TOTAL[:\s]*([\d,]+\.?\d*)/i,

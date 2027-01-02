@@ -110,10 +110,10 @@ export const FacturaForm = ({
 
       // Workshop matching fallback: si parsed.workshopName viene vacío, busca en workshops de Dexie si algún nombre de taller aparece dentro de parsed.rawText (ignorando mayúsculas y espacios)
       if (!result.workshopName && result.rawText && workshopsList && workshopsList.length > 0) {
-        const normalizedRawText = result.rawText.replace(/\s+/g, '').toLowerCase()
+        const normalizedRawText = result.rawText.replace(/[\s\-]+/g, '').toLowerCase()
         const matchedWorkshop = workshopsList.find(w => {
           if (!w.name) return false
-          const normalizedName = w.name.replace(/\s+/g, '').toLowerCase()
+          const normalizedName = w.name.replace(/[\s\-]+/g, '').toLowerCase()
           return normalizedName.length > 0 && normalizedRawText.includes(normalizedName)
         })
         if (matchedWorkshop) {
@@ -143,8 +143,8 @@ export const FacturaForm = ({
       // Try to match motorcycle by plate from extracted text
       if (result.plate && !selectedMotoId) {
         const motorcycles = await db.motorcycles.toArray()
-        const match = motorcycles.find(m => 
-          m.plate && m.plate.toLowerCase().includes(result.plate.toLowerCase())
+        const match = motorcycles.find(m =>
+          m.plate && m.plate.replace(/[\s\-]+/g, '').toLowerCase() === result.plate.replace(/[\s\-]+/g, '').toLowerCase()
         )
         if (match) {
           setSelectedMotoId(match.id)
