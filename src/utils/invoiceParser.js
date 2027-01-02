@@ -16,14 +16,18 @@ async function loadPdfjs() {
   return pdfjsLib
 }
 
+import Tesseract from 'tesseract.js'
+
 /**
- * Extract text content from a PDF file
+ * Extract text content from a PDF file, with OCR fallback for scanned/image PDFs
  * @param {File|Blob|ArrayBuffer} file - PDF file
  * @returns {Promise<string>} - Extracted text content
  */
 export async function extractTextFromPDF(file) {
-  const pdfjs = await loadPdfjs()
-  
+  const pdfjs = await import('pdfjs-dist')
+  // Set worker source
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString()
+
   let arrayBuffer
   if (file instanceof File || file instanceof Blob) {
     arrayBuffer = await file.arrayBuffer()
@@ -33,8 +37,19 @@ export async function extractTextFromPDF(file) {
     throw new Error('Invalid file type for PDF extraction')
   }
 
-  const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise
+  const isImage = file.type && file.type.startsWith('image/')
+
+  // If file is an image, use Tesseract directly
+  if (isImage) {
+    const ocrResult = await Tesseract.recognize(file, 'spa', {
+      logger: m => console.log('OCR progress:', m)
+    })
+    return ocrResult.data.text
+  }
+
+  // Try regular text extraction first
   let fullText = ''
+  const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise
 
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)
@@ -43,6 +58,36 @@ export async function extractTextFromPDF(file) {
       .map(item => item.str)
       .join(' ')
     fullText += pageText + '\n'
+  }
+
+  // If text is empty or too short, use OCR
+  const textLength = fullText.trim().length
+  const needsOCR = textLength < 30
+
+  if (needsOCR) {
+    // Use OCR via tesseract.js on rendered canvas pages
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i)
+      // Render page to canvas at scale 2 for better OCR accuracy
+      const viewport = page.getViewport({ scale: 1 })
+      const canvas = document.createElement('canvas')
+      canvas.width = viewport.width * 2
+      canvas.height = viewport.height * 2
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        const renderContext = {
+          canvasContext: ctx,
+          viewport: viewport
+        }
+        await page.render(renderContext).promise
+        // Use Tesseract to recognize text from canvas
+        const dataURL = canvas.toDataURL('image/png')
+        const ocrResult = await Tesseract.recognize(dataURL, 'spa', {
+          logger: m => console.log('OCR progress:', m)
+        })
+        fullText += ocrResult.data.text + '\n'
+      }
+    }
   }
 
   return fullText
@@ -77,10 +122,12 @@ export function parseInvoiceText(text) {
     /(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/,
     // DD de MES de YYYY (Spanish)
     /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s+(\d{4})/i,
-    // Fecha: DD/MM/YYYY
+    // Fecha: DD/MM/YYYY (before F. VENTA or F. ENTRADA)
     /fecha[:\s]+(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i,
     // Date: YYYY-MM-DD
-    /date[:\s]+(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/i
+    /date[:\s]+(\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})/i,
+    // Fecha factura DD-MM-YYYY (captures before F. VENTA/F. ENTRADA)
+    /fecha\s+factura[:\s]+(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/i
   ]
 
   for (const pattern of datePatterns) {
@@ -117,6 +164,8 @@ export function parseInvoiceText(text) {
 
   // 2. Extract INVOICE NUMBER
   const invoicePatterns = [
+    // New pattern for "factura taller RT22834" format
+    /factura\s*taller[:\s]+([A-Z0-9\-\/]+)/i,
     /(?:factura|invoice|n[º°\.\s]*|num[.\s]*)[:\s]*([A-Z0-9\-\/]+)/i,
     /(?:serie|series)[:\s]*([A-Z0-9\-\/]+)/i,
     /^([A-Z]{1,3}[\-\/]?\d{4,})/m
@@ -134,7 +183,9 @@ export function parseInvoiceText(text) {
   const kmPatterns = [
     /(?:km|kil[oó]metros?|kilometraje|od[oó]metro)[:\s]*([\d\.\,]+)/i,
     /([\d\.\,]+)\s*km/i,
-    /kilometraje[:\s]*([\d\.\,]+)/i
+    /kilometraje[:\s]*([\d\.\,]+)/i,
+    // Nuevo patrón para "kms.: 1.031" formato taller español
+    /kms?\.?[:\s]+([\d\.\,]+)/i
   ]
 
   for (const pattern of kmPatterns) {
@@ -160,6 +211,17 @@ export function parseInvoiceText(text) {
       const name = match[1].trim()
       if (name.length > 3 && name.length < 100) {
         result.workshopName = name
+        break
+      }
+    }
+  }
+
+  // If no workshop found with patterns, try to match against DB workshops
+  if (!result.workshopName && workshops) {
+    const workshopNames = workshops.map(w => w.name.toLowerCase())
+    for (const workshopName of workshopNames) {
+      if (normalizedText.toLowerCase().includes(workshopName)) {
+        result.workshopName = workshopName
         break
       }
     }
@@ -219,8 +281,8 @@ export function parseInvoiceText(text) {
     }
   }
 
-  // 7. Extract PLATE NUMBER (matricula) - Spanish format: current (e.g., 3919 NHZ) or provincial old (e.g., X-XXXX-X)
-  const platePattern = /(?:matr[ií]cula|patente|placa|plate)?[:\s]*(\d{4}[\s\-]?[B-DF-HJ-NP-TV-Z]{3}|[A-Z]{1,2}[\s\-]?\d{4}[\s\-]?[A-Z]{1,2})/i
+  // 7. Extract PLATE NUMBER (matricula) - Spanish format: current (e.g., 3919NHZ) or provincial old (e.g., X-XXXX-XX)
+  const platePattern = /(?:matr[ií]cula|patente|placa|plate)?[:\s]*(\d{4}[\s\-]?[B-DF-HJ-NP-TV-Z]{3}|[A-Z]{1,2}[\s\-]?\d{4}[\s\-]?[A-Z]{1,2}|[A-Z0-9\-\s]{5,12})/i
   result.plate = null // Will be set below
 
   // Normalize plate function

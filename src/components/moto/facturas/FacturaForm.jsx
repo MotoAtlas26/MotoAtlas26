@@ -108,11 +108,26 @@ export const FacturaForm = ({
       setParsedData(result)
       setFileLoading(false)
 
+      // Workshop matching fallback: si parsed.workshopName viene vacío, busca en workshops de Dexie si algún nombre de taller aparece dentro de parsed.rawText (ignorando mayúsculas y espacios)
+      if (!result.workshopName && result.rawText && workshopsList && workshopsList.length > 0) {
+        const normalizedRawText = result.rawText.replace(/\s+/g, '').toLowerCase()
+        const matchedWorkshop = workshopsList.find(w => {
+          if (!w.name) return false
+          const normalizedName = w.name.replace(/\s+/g, '').toLowerCase()
+          return normalizedName.length > 0 && normalizedRawText.includes(normalizedName)
+        })
+        if (matchedWorkshop) {
+          result.workshopName = matchedWorkshop.name
+          result.workshopMatch = matchedWorkshop
+        }
+      }
+
       // Auto-fill form if data was extracted (only if field is empty - don't overwrite user edits)
       if (result.date && !date) setDate(result.date)
       if (result.invoiceNumber && !invoiceNumber) setInvoiceNumber(result.invoiceNumber)
       if (result.odometerKm !== null && odometerKm === 0) setOdometerKm(result.odometerKm)
       if (result.workshopMatch && !workshopId) setWorkshopId(result.workshopMatch.id)
+      if (result.workshopName && !initialWorkshopName) setInitialWorkshopName(result.workshopName)
       if (result.totalAmount !== null && totalAmount === 0) setTotalAmount(result.totalAmount)
       if (result.items && result.items.length > 0 && items.length === 0) {
         // Merge parsed items with manual items, don't overwrite existing
