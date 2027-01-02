@@ -10,7 +10,7 @@ import { FormFields } from './FormFields'
 import { TrashIcon } from '../../shared/Icons'
 import { sortAlphabetically } from '../../../utils/sort'
 import { formatMotoName } from '../../../utils/formatters'
-const { parseInvoiceFile, matchWorkshop } = invoiceParser
+const { parseInvoiceFile, matchWorkshop, parseFlexibleDate, parseFlexibleAmount, parseFlexibleKm, parseFlexibleInvoiceNumber } = invoiceParser
 
 export const FacturaForm = ({
   motos: motosProp,
@@ -261,20 +261,54 @@ export const FacturaForm = ({
 
   // Handle field extraction from region selector
   const handleFieldExtracted = useCallback((field, value) => {
-    if (field === 'date') setDate(value)
-    if (field === 'invoiceNumber') setInvoiceNumber(value)
-    if (field === 'odometerKm') setOdometerKm(parseFloat(value.replace(/[,\.]/g, '')) || 0)
+    if (field === 'date') {
+      const parsedDate = parseFlexibleDate(value)
+      if (parsedDate) {
+        setDate(parsedDate)
+      } else {
+        setDate(value)
+      }
+    }
+    if (field === 'invoiceNumber') {
+      const parsedNumber = parseFlexibleInvoiceNumber(value)
+      if (parsedNumber) {
+        setInvoiceNumber(parsedNumber)
+      } else {
+        setInvoiceNumber(value)
+      }
+    }
+    if (field === 'odometerKm') {
+      const parsedKm = parseFlexibleKm(value)
+      setOdometerKm(parsedKm !== null ? parsedKm : 0)
+    }
     if (field === 'totalAmount') {
-      // This is tricky as totalAmount is computed from items. 
-      // For now, we might need to add a manual item or update existing logic.
-      // Keeping it simple for now.
+      const numericValue = parseFlexibleAmount(value)
+      if (numericValue !== null && numericValue !== undefined) {
+        const valueAsNumber = Number(numericValue)
+        // Añadir como línea única si está vacío
+        if (items.length === 0) {
+          setItems([{
+            id: crypto.randomUUID(),
+            description: 'Importe total factura',
+            quantity: 1,
+            unitPrice: valueAsNumber
+          }])
+        }
+      }
     }
-    if (field === 'workshop') {
-      // Match workshop from extracted text
-      const matched = workshops.find(w => w.name.toLowerCase().includes(value.toLowerCase()))
-      if (matched) setWorkshopId(matched.id)
+    // Auto-match moto by plate
+    if (field === 'moto' || !selectedMotoId) {
+      const plate = value.replace(/[\s\-]+/g, '').toLowerCase()
+      const match = motos.find(m => m.plate && m.plate.replace(/[\s\-]+/g, '').toLowerCase() === plate)
+      if (match) setSelectedMotoId(match.id)
     }
-  }, [workshops])
+    
+    // Actualizar parsedData para reflejar cambios en el resumen
+    setParsedData(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }, [motos, selectedMotoId, items.length])
 
   // ===== RENDER =====
   return (

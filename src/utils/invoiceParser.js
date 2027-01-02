@@ -358,3 +358,237 @@ export async function parseInvoiceFile(file, workshops) {
 
   return parsed
 }
+
+/**
+ * Parse flexible date formats from invoice text
+ * @param {string} rawText - Raw text to search for date
+ * @returns {string|null} - Date in YYYY-MM-DD format or null
+ */
+export function parseFlexibleDate(rawText) {
+  if (!rawText) return null
+
+  const text = rawText.trim()
+
+  // Spanish month names mapping
+  const monthNames = {
+    enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
+    julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12
+  }
+
+  // Patterns to search for date in text
+  const datePatterns = [
+    // Date labels to prioritize
+    /(?:fecha\s*(?:de\s*)?factura|fecha\s*(?:de\s*)?emisión|fecha\s*(?:de\s*)?expedición|f\.?\s*factura|fecha)[:\s]+/i,
+    // DD/MM/YYYY
+    /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/,
+    // DD-MM-YYYY
+    /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/,
+    // DD.MM.YYYY
+    /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/,
+    // YYYY-MM-DD
+    /(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/,
+    // YYYY/MM/DD
+    /(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/,
+    // DD de MES de YYYY (Spanish full)
+    /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s+(\d{2,4})/i,
+    // DD MES YYYY (Spanish abbreviated)
+    /(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\s+(\d{2,4})/i,
+    // DD-MES-YYYY (hyphenated abbreviated)
+    /(\d{1,2})[-\.](ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[-\.](\d{2,4})/i,
+    // DD/MES/YY (2-digit year)
+    /(\d{1,2})[\/\-\.](ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[\/\-\.](\d{2})/i,
+    // DD/MM/YY (2-digit year)
+    /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2})/i,
+    // Date: YYYY-MM-DD
+    /date[:\s]+(\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2})/i
+  ]
+
+  for (const pattern of datePatterns) {
+    const match = text.match(pattern)
+    if (!match) continue
+
+    let day, month, year
+
+    // Check if this is a label pattern (we want the date after it)
+    if (pattern.source.includes('fecha[:\\s]+') || pattern.source.includes('date[:\\s]+')) {
+      // Extract the actual date part (after the label)
+      const datePart = match[0].replace(pattern.source, '').trim()
+      // Try to match date patterns again on the date part
+      const dateMatch = datePart.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/)
+      if (dateMatch) {
+        day = parseInt(dateMatch[1])
+        month = parseInt(dateMatch[2])
+        year = parseInt(dateMatch[3])
+      } else {
+        // Try month name pattern
+        const monthNameMatch = datePart.match(/(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+de\s+(\d{2,4})/i)
+        if (monthNameMatch) {
+          day = parseInt(monthNameMatch[1])
+          month = monthNames[monthNameMatch[2].toLowerCase()]
+          year = parseInt(monthNameMatch[3])
+        } else {
+          continue
+        }
+      }
+    } else if (pattern.source.includes('ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic')) {
+      // Abbreviated month name pattern
+      day = parseInt(match[1])
+      month = monthNames[match[2].toLowerCase()]
+      year = parseInt(match[3])
+    } else if (pattern.source.startsWith('(\\d{4})')) {
+      // YYYY-MM-DD or YYYY/MM/DD format
+      year = parseInt(match[1])
+      month = parseInt(match[2])
+      day = parseInt(match[3])
+    } else {
+      // DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+      day = parseInt(match[1])
+      month = parseInt(match[2])
+      year = parseInt(match[3])
+    }
+
+    // Validate date
+    if (year >= 2000 && year <= 2030 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    }
+
+    // Also accept 2-digit years (20YY)
+    if (year >= 0 && year <= 99 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const fullYear = year >= 50 ? 1900 + year : 2000 + year
+      return `${fullYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    }
+  }
+
+  return null
+}
+
+/**
+ * Parse flexible amount formats from invoice text
+ * @param {string} rawText - Raw text to search for amount
+ * @returns {number|null} - Amount as number or null
+ */
+export function parseFlexibleAmount(rawText) {
+  if (!rawText) return null
+
+  const text = rawText.trim()
+
+  // Patterns to search for amount in text
+  const amountPatterns = [
+    // Explicit total patterns (prioritize these)
+    /(?:total\s*(?:factura|a\s*pagar|importe)?|importe\s*total|total\s*iva\s*incluido)[:\s]*([\d\.\,]+)\s*€?/i,
+    /(?:total|importe total|total a pagar|total factura)[:\s]*([\d\.\,]+)\s*€?/i,
+    /(?:total|importe total|total a pagar|total factura)[:\s]*€\s*([\d\.\,]+)/i,
+    /TOTAL[:\s]*([\d\.\,]+)/i,
+    /([\d\.\,]+)\s*€\s*$/m,
+    // Last amount in text (fallback)
+    /([\d\.\,]+)$/m
+  ]
+
+  for (const pattern of amountPatterns) {
+    const match = text.match(pattern)
+    if (!match || !match[1]) continue
+
+    const amountStr = match[1].trim()
+
+    // Remove any currency symbols or text
+    const cleanAmount = amountStr.replace(/[^\d\.\,]/g, '')
+
+    // Parse amount: European format (1.234,56) or US format (1,234.56)
+    const amount = parseFloat(cleanAmount.replace(/\./g, '').replace(',', '.'))
+
+    if (!isNaN(amount) && amount > 0) {
+      return amount
+    }
+  }
+
+  return null
+}
+
+/**
+ * Parse flexible kilometer formats from invoice text
+ * @param {string} rawText - Raw text to search for kilometers
+ * @returns {number|null} - Kilometers as number or null
+ */
+export function parseFlexibleKm(rawText) {
+  if (!rawText) return null
+
+  const text = rawText.trim()
+
+  // Patterns to search for kilometers in text
+  const kmPatterns = [
+    // Specific pattern for "kms.: 1.031" format taller español
+    /kms?\.?[:\s]+([\d\.\,]+)/i,
+    // General pattern with explicit colon or dot
+    /(?:kms\.?|kil[oó]metros?|kilometraje|od[oó]metro)[:\s]+([\d\.\,]+)/i,
+    // Loose pattern (avoid capturing "Km 6" from address)
+    /([\d\.\,]+)\s*km/i,
+    // Kilometraje with colon
+    /kilometraje[:\s]*([\d\.\,]+)/i
+  ]
+
+  for (const pattern of kmPatterns) {
+    const match = text.match(pattern)
+    if (!match || !match[1]) continue
+
+    const kmStr = match[1].trim()
+
+    // Remove any text after the number
+    const cleanKm = kmStr.split(/[\s,;]+/)[0]
+
+    // Parse kilometers: European format (1.031) or US format (1,031)
+    const km = parseInt(cleanKm.replace(/\./g, '').replace(',', ''))
+
+    if (!isNaN(km) && km > 0 && km < 1000000) {
+      return km
+    }
+  }
+
+  return null
+}
+
+/**
+ * Parse flexible invoice number formats from invoice text
+ * @param {string} rawText - Raw text to search for invoice number
+ * @returns {string|null} - Invoice number as string or null
+ */
+export function parseFlexibleInvoiceNumber(rawText) {
+  if (!rawText) return null
+
+  const text = rawText.trim()
+
+  // Patterns to search for invoice number in text
+  const invoicePatterns = [
+    // Remove labels before the number
+    /(?:factura\s*(?:taller|n[º°\.]*)|n[º°]|num[.\s]*|serie|series)[:\s]*([A-Z0-9\-\/]+)/i,
+    // General invoice number patterns
+    /(?:factura|invoice)[:\s]*([A-Z0-9\-\/]+)/i,
+    // Series patterns
+    /(?:serie|series)[:\s]*([A-Z0-9\-\/]+)/i,
+    // Code patterns at start of line
+    /^([A-Z]{1,3}[\-\/]?\d{4,})/m,
+    // Code patterns with letters and numbers
+    /([A-Z]{1,3}[\-\/]?\d{4,}[\-\/]?[A-Z0-9]*)/i
+  ]
+
+  for (const pattern of invoicePatterns) {
+    const match = text.match(pattern)
+    if (!match || !match[1]) continue
+
+    let invoiceNumber = match[1].trim()
+
+    // Remove any trailing punctuation
+    invoiceNumber = invoiceNumber.replace(/[.,;:]+$/, '')
+
+    // Remove any leading labels that might have been captured
+    invoiceNumber = invoiceNumber.replace(/^(?:factura|invoice|n[º°]|num|serie|series)[:\s]*/i, '')
+
+    // Clean up the number
+    invoiceNumber = invoiceNumber.replace(/\s+/g, '').toUpperCase()
+
+    if (invoiceNumber.length > 0 && invoiceNumber.length < 50) {
+      return invoiceNumber
+    }
+  }
+
+  return null
+}
